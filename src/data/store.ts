@@ -14,6 +14,8 @@ export interface JournalStore {
   listDays(from: DayKey, to: DayKey): Promise<DaySignals[]>;
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string): Promise<void>;
+  /** Removes every entry, tag, day and setting. Used when switching between the sample month and real data. */
+  clearAll(): Promise<void>;
   /** Several writes that land together or not at all. */
   transaction(work: () => Promise<void>): Promise<void>;
 }

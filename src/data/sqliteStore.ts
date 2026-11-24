@@ -224,6 +224,10 @@ class SqliteStore implements JournalStore {
     await this.db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', key, value);
   }
 
+  async clearAll() {
+    await this.db.execAsync('DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;');
+  }
+
   async transaction(work: () => Promise<void>) {
     await this.db.withTransactionAsync(work);
   }

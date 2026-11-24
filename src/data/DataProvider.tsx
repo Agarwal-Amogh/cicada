@@ -1,36 +1,69 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
-import { dayKey } from '@/domain/dates';
+import { addDays, dayKey } from '@/domain/dates';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 
+import { phoneSignalSource } from './phone/phoneSource';
 import { seedIfEmpty } from './seed/seedStore';
 import { openSqliteStore } from './sqliteStore';
-import type { JournalStore } from './store';
+import { type JournalStore, syncSignals } from './store';
+
+/** What Cicada is showing: the sample month, or the user's own journal and phone data. */
+export type DataMode = 'sample' | 'mine';
+const MODE = 'mode';
+/** How far back real phone data is read on each sync. */
+const SYNC_DAYS = 35;
 
 type Data = {
   store: JournalStore | null;
   error: string | null;
+  mode: DataMode;
   /** Bumps after any write, so screens reload what they show. */
   version: number;
   changed: () => void;
+  /** Reads the phone's data for the last few weeks into the store (own-data mode only). */
+  syncPhone: () => Promise<void>;
+  /** Clears everything and switches mode. */
+  switchMode: (mode: DataMode) => Promise<void>;
 };
 
-const DataContext = createContext<Data>({ store: null, error: null, version: 0, changed: () => {} });
+const DataContext = createContext<Data>({
+  store: null,
+  error: null,
+  mode: 'sample',
+  version: 0,
+  changed: () => {},
+  syncPhone: async () => {},
+  switchMode: async () => {},
+});
 
-/** Opens the encrypted store once and fills it with the sample month on first run. */
+/** Opens the encrypted store once; fills it with the sample month, or syncs the phone. */
 export function DataProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<JournalStore | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<DataMode>('sample');
   const [version, setVersion] = useState(0);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
+
+  const sync = useCallback(async (s: JournalStore) => {
+    const today = dayKey(new Date());
+    await syncSignals(phoneSignalSource(), s, addDays(today, -(SYNC_DAYS - 1)), today);
+  }, []);
 
   useEffect(() => {
     let live = true;
     (async () => {
       try {
         const s = await openSqliteStore();
-        await seedIfEmpty(s, dayKey(new Date()));
-        if (live) setStore(s);
+        const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';
+        if (m === 'sample') await seedIfEmpty(s, dayKey(new Date()));
+        if (!live) return;
+        setMode(m);
+        setStore(s);
+        if (m === 'mine') {
+          await sync(s).catch(() => {});
+          if (live) changed();
+        }
       } catch (e) {
         if (live) setError(e instanceof Error ? e.message : String(e));
       }
@@ -38,9 +71,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [sync, changed]);
 
-  return <DataContext.Provider value={{ store, error, version, changed }}>{children}</DataContext.Provider>;
+  const syncPhone = useCallback(async () => {
+    if (!store || mode !== 'mine') return;
+    await sync(store);
+    changed();
+  }, [store, mode, sync, changed]);
+
+  const switchMode = useCallback(
+    async (next: DataMode) => {
+      if (!store) return;
+      await store.clearAll();
+      await store.setMeta(MODE, next);
+      if (next === 'sample') await seedIfEmpty(store, dayKey(new Date()));
+      else await sync(store).catch(() => {});
+      setMode(next);
+      changed();
+    },
+    [store, sync, changed],
+  );
+
+  return (
+    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode }}>
+      {children}
+    </DataContext.Provider>
+  );
 }
 
 export function useData() {

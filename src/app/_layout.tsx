@@ -47,6 +47,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="write" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="report" />
+            <Stack.Screen name="sources" />
           </Stack>
         </DataProvider>
       </ThemeProvider>

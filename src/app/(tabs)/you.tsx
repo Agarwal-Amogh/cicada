@@ -7,7 +7,7 @@ import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
 import { PressableScale } from '@/components/PressableScale';
 import { MoodGrid } from '@/components/you/MoodGrid';
 import { PatternCard } from '@/components/you/PatternCard';
-import { useDays, useEntries } from '@/data/DataProvider';
+import { useData, useDays, useEntries } from '@/data/DataProvider';
 import { addDays, dayKey, shortDate } from '@/domain/dates';
 import { chartSpec } from '@/insights/chartData';
 import { dailyRows } from '@/insights/dailyRows';
@@ -26,6 +26,7 @@ export default function YouScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const entries = useEntries();
+  const { mode } = useData();
   const today = useMemo(() => dayKey(new Date()), []);
   const from = addDays(today, -(PATTERN_WINDOW_DAYS - 1));
   const days = useDays(from, today);
@@ -103,6 +104,16 @@ export default function YouScreen() {
         {patterns.map((p) => (
           <PatternCard key={p.id} pattern={p} chart={chartSpec(p, rows, from, today)} />
         ))}
+
+        <PressableScale
+          onPress={() => router.push('/sources')}
+          accessibilityRole="button"
+          style={[styles.sources, { backgroundColor: colors.surface }]}>
+          <Text style={[type.headline, { color: colors.text, flex: 1 }]}>Your data</Text>
+          <Text style={[type.caption, { color: colors.textSecondary }]}>
+            {mode === 'sample' ? 'Sample month' : 'This phone'} ›
+          </Text>
+        </PressableScale>
       </ScrollView>
       <View
         pointerEvents="none"
@@ -119,4 +130,5 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: space.xs },
   fill: { height: 4, borderRadius: 2 },
   section: { marginTop: space.md, letterSpacing: 0.6 },
+  sources: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, padding: space.lg, marginTop: space.md },
 });
