@@ -145,7 +145,7 @@ export function AppTabs() {
           ))}
         </View>
       </TabList>
-      <WriteButton progress={progress} hidden={page !== 0} />
+      <WriteButton progress={progress} page={page} />
     </Tabs>
   );
 }

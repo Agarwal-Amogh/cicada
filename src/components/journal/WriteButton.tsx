@@ -6,26 +6,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DOCK_SIDE, TAB_BAR_HEIGHT, tabBarBottom } from '@/components/dock';
 import { openFrom, type ViewRef } from '@/components/morph/origin';
+import { requestAddHabit } from '@/habits/addHabitRequest';
 import { PressableScale } from '@/components/PressableScale';
 import { fonts, radius, useColors } from '@/theme/tokens';
 
-// The + to write, a round accent button on the same line as the tab pill,
-// at the right edge (Decision 0009). It belongs to Journal: as the pages move
-// to You it shrinks away with them, and grows back on the way to Journal.
-// Tapped, the writing page grows out of it (MorphScreen).
-export function WriteButton({ progress, hidden }: { progress: SharedValue<number>; hidden: boolean }) {
+// The +, a round accent button on the same line as the tab pill, at the
+// right edge (Decision 0009). On Journal it writes: the writing page grows
+// out of it (MorphScreen). On Habits it adds a habit. It shrinks away as the
+// pages move to You, and grows back on the way out.
+export function WriteButton({ progress, page }: { progress: SharedValue<number>; page: number }) {
+  const hidden = page === 2;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const ref = useRef<ViewRef>(null);
   const shrink = useAnimatedStyle(() => {
     const v = progress.get();
     return {
-      opacity: interpolate(v, [0.5, 1], [1, 0], Extrapolation.CLAMP),
-      transform: [{ scale: interpolate(v, [0, 1], [1, 0], Extrapolation.CLAMP) }],
+      opacity: interpolate(v, [1.5, 2], [1, 0], Extrapolation.CLAMP),
+      transform: [{ scale: interpolate(v, [1, 2], [1, 0], Extrapolation.CLAMP) }],
     };
   });
   const write = () =>
-    openFrom(
+    page === 1
+      ? requestAddHabit()
+      : openFrom(
       ref.current,
       {
         radius: TAB_BAR_HEIGHT / 2,
@@ -52,7 +56,7 @@ export function WriteButton({ progress, hidden }: { progress: SharedValue<number
       <PressableScale
         onPress={write}
         accessibilityRole="button"
-        accessibilityLabel="Write an entry"
+        accessibilityLabel={page === 1 ? 'Add a habit' : 'Write an entry'}
         style={[styles.button, { backgroundColor: colors.accent }]}>
         <Text style={[styles.plus, { color: colors.onAccent }]}>+</Text>
       </PressableScale>

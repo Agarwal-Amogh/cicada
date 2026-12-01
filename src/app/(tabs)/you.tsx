@@ -155,7 +155,7 @@ export default function YouScreen() {
         {tab !== "overview" && (
           <RevealView>
             <Text
-              style={[type.largeTitle, styles.sectionTitle, { color: colors.text }]}
+              style={[type.largeTitle, { color: colors.text }]}
               accessibilityRole="header"
             >
               {SECTIONS.find((t) => t.id === tab)?.label}
@@ -453,7 +453,6 @@ const styles = StyleSheet.create({
   profile: { alignItems: "center", gap: space.sm, paddingVertical: space.md },
   profileText: { alignItems: "center", gap: space.xs },
   center: { textAlign: "center" },
-  sectionTitle: { fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
   // A round portrait, clearly bigger than the feelings orbiting it (Board 6).
   avatar: {
     width: AVATAR,

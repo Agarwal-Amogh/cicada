@@ -109,7 +109,11 @@ export const fonts = {
 
 // Type scale, after Apple's text styles. Entry text uses the reading face.
 export const type = {
-  largeTitle: { fontFamily: fonts.display, fontSize: 34, lineHeight: 41, letterSpacing: -0.2 },
+  /** Every page's title (Journal, Habits, a You section, Recently Deleted…): one size everywhere. */
+  largeTitle: { fontFamily: fonts.display, fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
+  /** The one short line under a page title. */
+  subtitle: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  /** A card's title ("Then & now.", "Your energy balance."). */
   title: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   headline: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 },

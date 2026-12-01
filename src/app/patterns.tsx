@@ -49,7 +49,7 @@ export default function PatternsScreen() {
           <Text style={[type.largeTitle, { color: colors.text }]} accessibilityRole="header">
             Patterns
           </Text>
-          <Text style={[type.caption, { color: colors.textSecondary }]}>
+          <Text style={[type.subtitle, { color: colors.textSecondary }]}>
             From the last four weeks of entries, sleep, steps and screen time. All worked out on this phone.
           </Text>
         </View>

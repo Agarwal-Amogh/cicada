@@ -88,7 +88,7 @@ export default function JournalScreen() {
       <View style={styles.titleRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.titleLine}>
-            <Text style={[type.largeTitle, styles.title, { color: colors.text }]} accessibilityRole="header">
+            <Text style={[type.largeTitle, { color: colors.text }]} accessibilityRole="header">
               Journal
             </Text>
             {entries && (
@@ -97,7 +97,7 @@ export default function JournalScreen() {
               </Text>
             )}
           </View>
-          <Text style={[type.caption, { color: colors.textSecondary }]}>
+          <Text style={[type.subtitle, { color: colors.textSecondary }]}>
             {error ? `Couldn't open your journal: ${error}` : "Every day you've kept"}
           </Text>
         </View>
@@ -166,7 +166,6 @@ const styles = StyleSheet.create({
   header: { gap: space.md, paddingBottom: space.md, paddingHorizontal: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
   titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 3 },
-  title: { fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
   count: { fontFamily: fonts.semibold, fontSize: 13, marginTop: 4 },
   round: { width: 46, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
   columns: { flexDirection: 'row', gap: space.sm + 2 },

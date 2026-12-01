@@ -96,11 +96,16 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
     },
   );
 
+  // Plain numbers and strings for the worklets below: the origin also holds
+  // React elements (the face, the cover), which can't be copied to the UI
+  // thread, and copying them each frame logged warnings and cost time.
+  const { x: oX, y: oY, width: oW, height: oH, radius: oRadius, color: oColor, border: oBorder, shape: oShape } = origin;
+
   const shell = useAnimatedStyle(() => {
     const v = p.get();
-    const backgroundColor = interpolateColor(v, [0, 0.5], [origin.color, color]);
+    const backgroundColor = interpolateColor(v, [0, 0.5], [oColor, color]);
     if (reduced) return { backgroundColor: color, opacity: v };
-    if (origin.shape === 'circle') {
+    if (oShape === 'circle') {
       return {
         backgroundColor,
         transform: [{ scale: interpolate(v, [0, 1], [startScale, 1]) }],
@@ -109,12 +114,12 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
     return {
       backgroundColor,
       // The card's hairline edge, melting into the page as it grows.
-      borderColor: origin.border ? interpolateColor(v, [0, 0.5], [origin.border, color]) : 'transparent',
-      left: interpolate(v, [0, 1], [origin.x, 0]),
-      top: interpolate(v, [0, 1], [origin.y, 0]),
-      width: interpolate(v, [0, 1], [origin.width, W]),
-      height: interpolate(v, [0, 1], [origin.height, H]),
-      borderRadius: interpolate(v, [0, 1], [origin.radius, 0]),
+      borderColor: oBorder ? interpolateColor(v, [0, 0.5], [oBorder, color]) : 'transparent',
+      left: interpolate(v, [0, 1], [oX, 0]),
+      top: interpolate(v, [0, 1], [oY, 0]),
+      width: interpolate(v, [0, 1], [oW, W]),
+      height: interpolate(v, [0, 1], [oH, H]),
+      borderRadius: interpolate(v, [0, 1], [oRadius, 0]),
     };
   });
 
@@ -125,12 +130,12 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
   const face = useAnimatedStyle(() => {
     const v = p.get();
     const opacity = interpolate(v, [0, morphLanding.face], [1, 0], Extrapolation.CLAMP);
-    if (origin.shape === 'circle') return { opacity };
+    if (oShape === 'circle') return { opacity };
     return {
       opacity,
       transform: [
-        { translateX: interpolate(v, [0, 1], [origin.x, 0]) },
-        { translateY: interpolate(v, [0, 1], [origin.y, 0]) },
+        { translateX: interpolate(v, [0, 1], [oX, 0]) },
+        { translateY: interpolate(v, [0, 1], [oY, 0]) },
       ],
     };
   });

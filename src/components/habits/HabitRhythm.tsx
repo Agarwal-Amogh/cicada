@@ -5,11 +5,29 @@ import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { dayOfMonth } from '@/domain/dates';
 import type { DayKey } from '@/domain/types';
 import type { HabitMonthRow } from '@/habits/habitMonth';
-import { fonts, space, type, useColors } from '@/theme/tokens';
+import { fonts, space, useColors } from '@/theme/tokens';
 
 const ROW = 24;
 const DAY_W = 26;
-const MOOD_W = 86;
+const MOOD_W = 76;
+// Habit names stand slanted above their columns, so a whole name fits over a
+// narrow column. The header is tall enough for the longest name allowed.
+const SLANT = -55;
+const HEAD_H = 104;
+const NAME_W = 132;
+/** A column needs this much room for its ✕ and its slanted name. */
+const MIN_COLUMN = 30;
+
+/** Longest habit name: it must fit the slanted header without being cut off. */
+export const MAX_HABIT_NAME = 18;
+
+/**
+ * How many habits fit side by side in a rhythm `width` points wide, each
+ * column still wide enough to tap (3 to 8).
+ */
+export function habitLimit(width: number) {
+  return Math.max(3, Math.min(8, Math.floor((width - DAY_W - MOOD_W) / MIN_COLUMN)));
+}
 
 /** One colour per habit, in the order they were added (eight habits at most). */
 const HABIT_COLORS = {
@@ -21,22 +39,23 @@ type Props = {
   rows: HabitMonthRow[];
   /** Each day's mood (-2..2) for the line on the right; days without entries leave a gap. */
   moods: Map<DayKey, number>;
-  note: string | null;
   onToggle?: (habitId: string, day: string, done: boolean) => void;
+  /** A long press on a habit's name asks to stop tracking it. */
+  onRemove?: (habitId: string) => void;
 };
 
 // The month as a rhythm (a paper bullet-journal page): days run down the page,
 // one coloured ✕ per habit done, a faint dot for a day missed, and the day's
 // mood drawn as a line beside them, so ticks and good days can be seen side by
-// side. Tap a cell to tick or untick it.
-export function HabitRhythm({ rows, moods, note, onToggle }: Props) {
+// side. Tap a cell to tick or untick it; hold a habit's name to stop
+// tracking it.
+export function HabitRhythm({ rows, moods, onToggle, onRemove }: Props) {
   const colors = useColors();
   const palette = HABIT_COLORS[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const [moodWidth, setMoodWidth] = useState(MOOD_W);
   if (!rows.length) return null;
   const days = rows[0].cells.map((c) => c.day);
   const colorOf = (i: number) => palette[i % palette.length];
-  const short = (name: string) => (name.length > 7 ? `${name.slice(0, 6)}…` : name);
 
   // Mood line: x from -2 (left) to +2 (right); a gap wherever a day has no mood.
   const x = (m: number) => 8 + ((m + 2) / 4) * (moodWidth - 16);
@@ -54,14 +73,25 @@ export function HabitRhythm({ rows, moods, note, onToggle }: Props) {
 
   return (
     <View>
-      <View style={styles.headRow}>
+      <View style={styles.slantRow}>
         <View style={{ width: DAY_W }} />
         {rows.map((r, i) => (
-          <Text key={r.habit.id} numberOfLines={1} style={[styles.head, { color: colorOf(i) }]}>
-            {short(r.habit.name)}
-          </Text>
+          <Pressable
+            key={r.habit.id}
+            onLongPress={() => onRemove?.(r.habit.id)}
+            delayLongPress={450}
+            accessibilityRole="button"
+            accessibilityLabel={r.habit.name}
+            accessibilityHint="Hold to stop tracking this habit"
+            style={styles.slantCell}>
+            <Text numberOfLines={1} style={[styles.slantName, { color: colorOf(i) }]}>
+              {r.habit.name}
+            </Text>
+          </Pressable>
         ))}
-        <Text style={[styles.head, styles.moodHead, { color: colors.textSecondary }]}>Mood</Text>
+        <View style={[styles.slantCell, styles.moodHead]}>
+          <Text style={[styles.slantName, { color: colors.textSecondary }]}>Mood</Text>
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -130,20 +160,26 @@ export function HabitRhythm({ rows, moods, note, onToggle }: Props) {
         ))}
         <View style={{ width: MOOD_W }} />
       </View>
-
-      {note && (
-        <View style={[styles.note, { borderColor: colors.line }]}>
-          <Text style={[type.label, { color: colors.textSecondary }]}>A NOTE FROM THIS MONTH</Text>
-          <Text style={[type.entry, { color: colors.text, fontStyle: 'italic' }]}>{note}</Text>
-        </View>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: space.sm },
-  head: { flex: 1, textAlign: 'center', fontFamily: fonts.semibold, fontSize: 12 },
+  slantRow: { flexDirection: 'row', height: HEAD_H, marginBottom: space.xs },
+  slantCell: { flex: 1, height: HEAD_H },
+  // The name starts at the foot of its column and rises to the right.
+  slantName: {
+    position: 'absolute',
+    left: '50%',
+    bottom: 2,
+    width: NAME_W,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    lineHeight: 15,
+    transform: [{ rotate: `${SLANT}deg` }],
+    transformOrigin: 'left bottom',
+  },
   moodHead: { flex: 0, width: MOOD_W },
   body: { flexDirection: 'row' },
   row: { flexDirection: 'row', alignItems: 'center', height: ROW },
@@ -155,5 +191,4 @@ const styles = StyleSheet.create({
   moodCol: { width: MOOD_W, borderLeftWidth: StyleSheet.hairlineWidth },
   foot: { paddingTop: space.sm, paddingBottom: 0, borderTopWidth: StyleSheet.hairlineWidth, marginTop: space.xs },
   count: { flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12 },
-  note: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: space.lg, paddingTop: space.md, gap: space.xs },
 });

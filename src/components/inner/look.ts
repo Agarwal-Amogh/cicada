@@ -26,6 +26,7 @@ export const feelingColor = (emotion: string) => FEELING[emotion] ?? '#C8C0B4';
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export const look = StyleSheet.create({
-  bigTitle: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+  // A card's title: the same as type.title, so every card heading matches.
+  bigTitle: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   italic: { fontFamily: fonts.read, fontSize: 16, lineHeight: 23, fontStyle: 'italic' },
 });
