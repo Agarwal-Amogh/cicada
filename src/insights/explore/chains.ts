@@ -6,6 +6,7 @@ import { addDays } from '@/domain/dates';
 import type { DayKey, EntryWithTags } from '@/domain/types';
 
 import { type Day, itemKind, writtenDays } from './days';
+import { HARD } from './recovery';
 
 export type Chain = {
   /** Item ids in order, one per consecutive day. */
@@ -21,9 +22,13 @@ export type Chain = {
 
 const MIN_TIMES = 3;
 const MIN_FOLLOW = 0.6;
+/** The next step must be at least this many times more likely than the day after any written day. */
+const MIN_LIFT = 1.5;
 
 const label = (id: string) => id.slice(id.indexOf(':') + 1);
 const counted = (id: string) => ['emotion', 'trigger'].includes(itemKind(id));
+/** A chain starts from something hard: a trigger or a difficult feeling, never from a good day. */
+const canStart = (id: string) => itemKind(id) === 'trigger' || HARD.includes(label(id));
 
 export function repeatingChains(entries: EntryWithTags[], from: DayKey, to: DayKey): Chain[] {
   const days = writtenDays(entries, from, to);
@@ -48,9 +53,15 @@ export function repeatingChains(entries: EntryWithTags[], from: DayKey, to: DayK
       }
     }
   }
-  const keptPairs = [...pairs.values()].filter(
-    (p) => p.starts.length >= MIN_TIMES && p.starts.length / (withNext.get(p.a) ?? 1) >= MIN_FOLLOW,
-  );
+  // How often each item turns up on the day after any written day: the bar a "next step" must clear.
+  const followers = days.flatMap((d) => (next(d) ? [next(d)!] : []));
+  const baseRate = (id: string) => followers.filter((n) => n.items.has(id)).length / Math.max(1, followers.length);
+  const beatsBase = (id: string, rate: number) => rate >= MIN_LIFT * baseRate(id);
+
+  const keptPairs = [...pairs.values()].filter((p) => {
+    const rate = p.starts.length / (withNext.get(p.a) ?? 1);
+    return canStart(p.a) && p.starts.length >= MIN_TIMES && rate >= MIN_FOLLOW && beatsBase(p.b, rate);
+  });
 
   const receipts = (first: string, starts: Day[]) => starts.flatMap((d) => d.receipts.get(first)?.[0] ?? []);
   const chains: Chain[] = keptPairs.map((p) => ({
@@ -73,7 +84,7 @@ export function repeatingChains(entries: EntryWithTags[], from: DayKey, to: DayK
       }
     }
     for (const [c, starts] of thirds) {
-      if (starts.length < MIN_TIMES) continue;
+      if (starts.length < MIN_TIMES || !beatsBase(c, starts.length / p.starts.length)) continue;
       chains.push({
         steps: [p.a, p.b, c],
         labels: [label(p.a), label(p.b), label(c)],

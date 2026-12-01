@@ -8,7 +8,7 @@ import type { DayKey, EntryWithTags } from '@/domain/types';
 import { type Day, itemId, writtenDays } from './days';
 
 /** Difficult feelings (tired, exhausted and bored are left out: they're states, not hurts). */
-const HARD = [
+export const HARD = [
   'anxious', 'scared', 'stressed', 'overwhelmed', 'sad', 'hurt', 'lonely', 'disappointed',
   'confused', 'jealous', 'ashamed', 'frustrated', 'irritated', 'angry', 'guilty',
 ];
