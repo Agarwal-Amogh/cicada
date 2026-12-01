@@ -20,7 +20,7 @@ export default function MentalSearch() {
   const lab = useSelfLab();
   const [q, setQ] = useState(EXAMPLES[0]);
   const [asked, setAsked] = useState(EXAMPLES[0]);
-  const r = useMemo(() => (lab ? search(lab.days, asked) : null), [lab, asked]);
+  const r = useMemo(() => (lab ? search(lab.days, asked, lab.texts) : null), [lab, asked]);
   const open = (id?: string) => id && router.push({ pathname: '/entry/[id]', params: { id } });
   return (
     <LabScreen label="Self Lab · memory" title="Mental search." line="Ask for a kind of day. Get the days, your words, and what they had in common.">

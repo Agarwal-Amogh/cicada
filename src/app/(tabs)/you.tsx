@@ -41,6 +41,7 @@ import {
 } from "@/insights/youStats";
 import { fillIn, growIn } from "@/theme/motionCurves";
 import { useReduceMotion } from "@/theme/useReduceMotion";
+import { useSelfLab } from "@/selflab";
 import {
   fonts,
   MOOD_LABELS,
@@ -78,6 +79,8 @@ export default function YouScreen() {
   const days = useDays(from, today);
   const habits = useHabits(addDays(today, -60), today);
   const [name, setName] = useState<string | null>(null);
+  // Fit the Self Lab in the background while You is open, so opening it is instant.
+  const lab = useSelfLab();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
   const inner = useInnerWorld();
@@ -232,6 +235,9 @@ export default function YouScreen() {
           </Text>
           <Text style={[type.callout, { color: colors.onAccent, opacity: 0.85 }]}>
             Your three systems, your best hours, the loops you get stuck in, and a plan for tomorrow built backwards from the day you want.
+          </Text>
+          <Text style={[type.caption, { color: colors.onAccent, opacity: 0.7 }]}>
+            {lab ? `Model up to date · ${lab.days.length} days` : "Fitting your model…"}
           </Text>
         </PressableScale>
 

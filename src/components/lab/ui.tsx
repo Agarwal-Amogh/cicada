@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { Icon } from '@/components/Icon';
 import { look } from '@/components/inner/look';
@@ -148,6 +149,69 @@ export function Chips<T extends string>({ options, value, onChange }: { options:
   );
 }
 
+/** What kind of statement this is: something you wrote, something the model estimates, or a what-if. */
+export function Kind({ kind }: { kind: 'observed' | 'estimate' | 'simulation' | 'demo' }) {
+  const colors = useColors();
+  const t = { observed: ['From your entries', '#5C8666'], estimate: ['Model estimate', '#9DB0CF'], simulation: ['Simulation', '#B08A3E'], demo: ['Demonstration data', '#B0705F'] }[kind];
+  return (
+    <View style={[s.kind, { backgroundColor: colors.elevated }]}>
+      <View style={[s.dot, { backgroundColor: t[1] }]} />
+      <Text style={[type.caption, { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 11 }]}>{t[0]}</Text>
+    </View>
+  );
+}
+
+/** The maths behind a finding, folded away until asked for. */
+export function Maths({ children, title = 'Show the maths' }: { children: ReactNode; title?: string }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <PressableScale onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <Text style={[type.caption, { color: colors.accent, fontFamily: fonts.semibold }]}>{open ? 'Hide the maths' : title}</Text>
+      </PressableScale>
+      {open && <View style={[s.why, { backgroundColor: colors.elevated }]}>{children}</View>}
+    </View>
+  );
+}
+
+export function Mono({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return <Text style={{ fontFamily: 'monospace', fontSize: 12, lineHeight: 17, color: colors.text }}>{children}</Text>;
+}
+
+/** A small line chart of values on -2..2 (or a given range), oldest left. */
+export function Sparkline({ values, width = 300, height = 56, min = -2, max = 2, color = '#9DB0CF' }: { values: number[]; width?: number; height?: number; min?: number; max?: number; color?: string }) {
+  const colors = useColors();
+  if (values.length < 2) return null;
+  const x = (i: number) => (i * (width - 4)) / (values.length - 1) + 2;
+  const y = (v: number) => 4 + ((max - Math.min(max, Math.max(min, v))) / (max - min)) * (height - 8);
+  const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i)} ${y(v)}`).join(' ');
+  return (
+    <Svg width={width} height={height}>
+      {min < 0 && <Line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke={colors.line} strokeDasharray="3 4" />}
+      <Path d={d} stroke={color} strokeWidth={2} fill="none" />
+      <Circle cx={x(values.length - 1)} cy={y(values[values.length - 1])} r={3.5} fill={color} />
+    </Svg>
+  );
+}
+
+/** A plain horizontal bar for shares (0..1). */
+export function ShareBar({ label, share, note }: { label: string; share: number; note?: string }) {
+  const colors = useColors();
+  return (
+    <View style={{ gap: 3 }}>
+      <View style={s.row}>
+        <Text style={[type.callout, { color: colors.text, fontFamily: fonts.regular }]}>{label}</Text>
+        <Text style={[type.caption, { color: colors.textSecondary }]}>{note ?? `${Math.round(share * 100)}%`}</Text>
+      </View>
+      <View style={[s.track, { backgroundColor: colors.elevated }]}>
+        <View style={{ width: `${Math.round(share * 100)}%`, height: 10, borderRadius: 5, backgroundColor: '#9DB0CF' }} />
+      </View>
+    </View>
+  );
+}
+
 export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[s.row, style]}>{children}</View>;
 }
@@ -169,6 +233,7 @@ export function IntervalBar({ value, low, high, min = -2, max = 2, color }: { va
 }
 
 export const s = StyleSheet.create({
+  kind: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },

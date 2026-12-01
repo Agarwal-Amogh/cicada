@@ -2,10 +2,10 @@
 // Ordinal anchors only: "exhausted" is -2 energy, never "31% energy". A sentence
 // gives at most one value per variable, so repeating a word doesn't count twice.
 // Times come only from words in the entry ("in the morning", "at 7am"), never
-// from when the entry was saved.
+// from when the entry was saved. Durations only from stated numbers.
 import type { DaySignals, Entry } from '@/domain/types';
 
-import type { Observation, Task, TimedObservation, Variable } from './types';
+import type { Curve, Mention, Observation, Task, TimedObservation, Variable } from './types';
 
 type Anchor = [value: number, pattern: RegExp];
 
@@ -13,16 +13,16 @@ type Anchor = [value: number, pattern: RegExp];
 const ANCHORS: Partial<Record<Variable, Anchor[]>> = {
   energy: [
     [0, /\b(energy was (okay|fine|normal|average)|normal energy)\b/i],
-    [-2, /\b(exhausted|drained|wiped out|burnt out|completely dead)\b/i],
-    [2, /\b(full of energy|so much energy|buzzing)\b/i],
-    [-1, /\b(tired|sluggish|low energy|sleepy)\b/i],
-    [1, /\b(energetic|energi[sz]ed|felt fresh|well[- ]rested)\b/i],
+    [-2, /\b(exhausted|drained|wiped out|completely dead|crashed)\b/i],
+    [2, /\b(full of energy|so much energy|buzzing|really alert|wide awake)\b/i],
+    [-1, /\b(tired|sluggish|low energy|sleepy|drowsy)\b/i],
+    [1, /\b(energetic|energi[sz]ed|felt fresh|alert)\b/i],
   ],
   stress: [
     [0, /\bstress was (manageable|fine|okay|normal)\b/i],
     [2, /\b(really stressed|overwhelmed|panick\w*|very anxious)\b/i],
     [-2, /\b(totally relaxed|completely at peace|so peaceful)\b/i],
-    [1, /\b(stressed|anxious|tense|on edge|worried)\b/i],
+    [1, /\b(stressed|anxious|tense|on edge)\b/i],
     [-1, /\b(calm|relaxed|at ease)\b/i],
   ],
   mood: [
@@ -46,6 +46,13 @@ const ANCHORS: Partial<Record<Variable, Anchor[]>> = {
     [-1, /\b(unmotivated|couldn'?t be bothered|no motivation|lazy)\b/i],
     [1, /\b(motivated|eager|keen to)\b/i],
   ],
+  recovery: [
+    [0, /\b(somewhat rested|half rested)\b/i],
+    [-2, /\b(burnt out|burned out|running on empty|completely depleted)\b/i],
+    [2, /\b(fully recharged|completely rested|totally refreshed)\b/i],
+    [-1, /\b(run down|worn out|depleted|haven'?t recovered)\b/i],
+    [1, /\b(recharged|well[- ]rested|rested|refreshed|recovered|bounced back)\b/i],
+  ],
   workload: [
     [1, /\b(heavy day|back[- ]to[- ]back|deadlines?|swamped|overloaded|crunch)\b/i],
     [-1, /\b(light day|easy day|quiet day|day off)\b/i],
@@ -63,10 +70,24 @@ const ANCHORS: Partial<Record<Variable, Anchor[]>> = {
     [1, /\b(scroll\w* (on my phone )?(till|until) \d|doomscroll\w*|up late on my phone|reels till)/i],
     [0, /\b(put my phone away|no phone after)\b/i],
   ],
+  rest: [
+    [0, /\b(no break|didn'?t rest|no time to rest|worked through lunch)\b/i],
+    [1, /\b(took a nap|napped|went for a walk|meditat\w*|took it easy|lazy morning|rest day|read a novel)\b/i],
+  ],
+  coffee: [
+    [0, /\b(no coffee|skipped coffee)\b/i],
+    [1, /\b(coffee|espresso|latte|cold brew)\b/i],
+  ],
+  startDelay: [
+    [1, /\b(took (ages|forever|a while|an hour) to (get )?start\w*|hard to get started|couldn'?t get started|kept putting it off)\b/i],
+    [0, /\b(got started (straight away|right away|immediately)|dived (right )?in|jumped straight in)\b/i],
+  ],
+  interrupted: [[1, /\b(kept getting interrupted|interruptions?|kept checking my phone)\b/i]],
+  switching: [[1, /\b(switch\w* between|jump\w* between|bounc\w* between|kept switching)\b/i]],
 };
 
 /** Variables where "not X" makes sense to flip; "not at the gym" is not a workout value. */
-const NEGATABLE: Variable[] = ['energy', 'stress', 'mood', 'focus', 'motivation'];
+const NEGATABLE: Variable[] = ['energy', 'stress', 'mood', 'focus', 'motivation', 'recovery'];
 const NEGATION = /\b(not|never|wasn'?t|isn'?t|didn'?t feel|don'?t feel|no longer|without)\s+(\w+\s+)?$/i;
 
 const TASK_WORDS: [Task, RegExp][] = [
@@ -77,7 +98,7 @@ const TASK_WORDS: [Task, RegExp][] = [
   ['social', /\b(met up|hung out|caught up with|dinner with|drinks with)\b/i],
 ];
 
-/** Stated time windows and their hours (start, end, centre). Exact times win over these. */
+/** Stated time windows and their centre hour. Exact times win over these. */
 const WINDOWS: [RegExp, number][] = [
   [/\b(early morning|in the morning|this morning|morning)\b/i, 9],
   [/\b(after lunch|in the afternoon|this afternoon|afternoon)\b/i, 14.5],
@@ -85,6 +106,22 @@ const WINDOWS: [RegExp, number][] = [
   [/\b(late at night|at night|tonight|midnight)\b/i, 23],
 ];
 const CLOCK = /\b(?:at |around |from )?(\d{1,2})(?::(\d\d))?\s*(am|pm)\b/i;
+const DURATION = /\bfor (\d+(?:\.\d+)?|an?|half an?|one|two|three|four) (hours?|hrs?|minutes?|mins?)\b/i;
+const LOST = /\blost (focus|steam|interest) after (\d+(?:\.\d+)?|an?|half an?|one|two|three) (hours?|hrs?|minutes?|mins?)\b/i;
+const STRAIGHT = /\b(straight|without a break|in one go|non-?stop)\b/i;
+
+const GOAL_PROGRESS = /\b(?:made (?:good |some |real )?progress on|finished|shipped|completed|got through) (?:the |my )?([a-z][a-z ]{1,24}?)(?=[.,!;]| and\b| today\b|$)/i;
+const GOAL_BLOCKED = /\b(?:stuck on|blocked on|struggled with|no progress on|hit a wall (?:with|on)) (?:the |my )?([a-z][a-z ]{1,24}?)(?=[.,!;]| and\b| because\b| today\b|$)/i;
+const GOAL_WORKED = /\bworked on (?:the |my )([a-z][a-z ]{1,24}?)(?=[.,!;]| and\b| for\b| in\b| at\b| today\b|$)/i;
+const CONCERN = /\b((?:still |really |so |very |a little |a bit |slightly )*)(gutted|upset|worried|hurt|annoyed|anxious|sad|bothered) (?:about|by|over) (?:the |my |that )?([a-z][a-z ]{1,30}?)(?=[.,!;]| and\b| but\b|$)/i;
+const RESOLVED = /\b(?:over|at peace with|let go of|moved on from|made peace with) (?:the |my |that )?([a-z][a-z ]{1,30}?)(?=[.,!;]| and\b| now\b|$)/i;
+
+const WORD_NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, 'half a': 0.5, 'half an': 0.5 };
+const toHours = (n: string, unit: string) => {
+  const v = WORD_NUM[n.toLowerCase()] ?? Number(n);
+  return /^min/i.test(unit) ? v / 60 : v;
+};
+const tidy = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Splits text into sentences, keeping each sentence's start offset. */
 export function sentences(text: string): { text: string; start: number }[] {
@@ -121,34 +158,66 @@ export function clockHour(sentence: string): { hour: number; precision: 'hour' |
   return null;
 }
 
-/** Observations and timed task outcomes from one entry. Dreams, letters and deleted entries never count. */
-export function extractEntry(e: Entry): { observations: Observation[]; timed: TimedObservation[] } {
-  const observations: Observation[] = [];
-  const timed: TimedObservation[] = [];
-  if (e.deletedAt || (e.kind && e.kind !== 'journal' && e.kind !== 'decision')) return { observations, timed };
+export type EntryExtract = { observations: Observation[]; timed: TimedObservation[]; mentions: Mention[]; topics: string[] };
+
+/** Observations, timed outcomes, goals and concerns from one entry. Dreams, letters and deleted entries never count. */
+export function extractEntry(e: Entry): EntryExtract {
+  const out: EntryExtract = { observations: [], timed: [], mentions: [], topics: [] };
+  if (e.deletedAt || (e.kind && e.kind !== 'journal' && e.kind !== 'decision')) return out;
+  const obs = (variable: Variable, value: number, s: { text: string; start: number }, index: number, length: number, negated = false) =>
+    out.observations.push({ entryId: e.id, day: e.day, variable, value, quote: s.text.trim(), start: s.start + index, end: s.start + index + length, evidence: 'text', negated });
   for (const s of sentences(e.body)) {
+    const found: Partial<Record<Variable, ReturnType<typeof find>>> = {};
     for (const variable of Object.keys(ANCHORS) as Variable[]) {
       const f = find(s.text, variable);
       if (!f) continue;
-      observations.push({
-        entryId: e.id,
-        day: e.day,
-        variable,
-        value: f.value,
-        quote: s.text.trim(),
-        start: s.start + f.index,
-        end: s.start + f.index + f.length,
-        evidence: 'text',
-        negated: f.negated,
-      });
+      found[variable] = f;
+      obs(variable, f.value, s, f.index, f.length, f.negated);
     }
-    // A timed task needs all three in one sentence: a task, a stated time, and how it went.
+    // Focus spans: "worked for 2 hours straight" (still going) and "lost focus after 40 minutes" (stopped).
+    const lost = LOST.exec(s.text);
+    const dur = DURATION.exec(s.text);
+    if (lost) obs('disengaged', toHours(lost[2], lost[3]), s, lost.index, lost[0].length);
+    else if (dur && STRAIGHT.test(s.text)) obs('sustained', toHours(dur[1], dur[2]), s, dur.index, dur[0].length);
+
+    // A timed outcome needs a task (or an energy word), a stated time, and how it went, in one sentence.
     const task = TASK_WORDS.find(([, re]) => re.test(s.text))?.[0];
-    const when = task ? clockHour(s.text) : null;
-    const how = task ? find(s.text, task === 'social' ? 'mood' : 'focus') : null;
-    if (task && when && how) timed.push({ entryId: e.id, day: e.day, task, hour: when.hour, precision: when.precision, outcome: how.value, quote: s.text.trim() });
+    const when = clockHour(s.text);
+    if (when) {
+      const how = task ? (task === 'social' ? found.mood : found.focus) : null;
+      if (task) out.topics.push(task);
+      if (task && how) out.timed.push({ entryId: e.id, day: e.day, task, hour: when.hour, precision: when.precision, outcome: how.value, hours: dur ? toHours(dur[1], dur[2]) : null, quote: s.text.trim() });
+      if (!task && found.energy) out.timed.push({ entryId: e.id, day: e.day, task: 'energy' as Curve, hour: when.hour, precision: when.precision, outcome: found.energy.value, hours: null, quote: s.text.trim() });
+    } else if (task) out.topics.push(task);
+
+    // Goals: progress, obstacles or plain mentions. Concerns: how strongly they're still felt.
+    const mention = (kind: Mention['kind'], name: string, value: number) => {
+      const n = tidy(name);
+      if (n.length < 3) return;
+      out.mentions.push({ entryId: e.id, day: e.day, kind, name: n, value, quote: s.text.trim() });
+      out.topics.push(`${kind}:${n}`);
+    };
+    const p = GOAL_PROGRESS.exec(s.text);
+    const b = GOAL_BLOCKED.exec(s.text);
+    const w = GOAL_WORKED.exec(s.text);
+    if (p) mention('goal', p[1], 1);
+    if (b) mention('goal', b[1], -1);
+    if (!p && !b && w) mention('goal', w[1], 0);
+    if (p) obs('progress', 1, s, p.index, p[0].length);
+    if (b) obs('obstacle', 1, s, b.index, b[0].length);
+    const c = CONCERN.exec(s.text);
+    if (c) {
+      const mods = c[1].toLowerCase();
+      const intensity = /really|so |very/.test(mods) ? 2 : /little|bit|slightly/.test(mods) ? 0.5 : 1;
+      mention('concern', c[3], intensity);
+    }
+    const r = RESOLVED.exec(s.text);
+    if (r) mention('concern', r[1], 0);
   }
-  return { observations, timed };
+  if (out.observations.some((o) => o.variable === 'exercise' && o.value === 1)) out.topics.push('exercise');
+  if (out.observations.some((o) => o.variable === 'social' && o.value === 1)) out.topics.push('social');
+  out.topics = [...new Set(out.topics)];
+  return out;
 }
 
 /** Sleep and late-night phone use from the phone's own data, when it has them. */

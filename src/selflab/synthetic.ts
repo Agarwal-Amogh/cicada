@@ -1,47 +1,60 @@
-// SYNTHETIC DATA. A made-up person ("Riya's friend", no real people) whose days
-// follow equations we chose, written up as one evening entry a day. Used to
-// prove the engine works: if the Self Lab recovers the numbers we planted, the
-// maths is wired correctly. It says nothing about how real people work.
+// SYNTHETIC DATA. A made-up person (no real people) whose days follow equations
+// we chose, written up as one evening entry a day. It proves the engine is wired
+// correctly: if the Self Lab recovers the numbers planted here, the maths works.
+// It says nothing about how real people work.
 import { addDays } from '@/domain/dates';
 import type { DayKey, DaySignals, Entry } from '@/domain/types';
 
 import { clamp, rng, type Rng } from './maths';
-import { INPUTS, STATES, type StateVar, type Task } from './types';
+import type { InputVar, StateVar, Task } from './types';
 
-/** The planted equations: state_d = A * state_(d-1) + B * input_d + c + noise. */
+type Inputs = Record<InputVar, number>;
+
+/** Every equation planted in the synthetic person. */
 export const PLANTED = {
+  /** x_d = c + A x_(d-1) + B u_d + noise (sleep enters as hours - 7). Rhythm is derived from sleep, not planted. */
   A: {
-    mood: { mood: 0.3 },
-    energy: { energy: 0.35 },
-    stress: { stress: 0.4 },
-    focus: { energy: 0.2, focus: 0.2 },
-    motivation: { mood: 0.2, motivation: 0.3 },
-  } as Record<StateVar, Partial<Record<StateVar, number>>>,
+    cognition: { cognition: 0.2, energy: 0.25 },
+    emotion: { emotion: 0.3, energy: 0.2 },
+    energy: { energy: 0.3, recovery: 0.2 },
+    motivation: { motivation: 0.4 },
+    recovery: { recovery: 0.35 },
+  } as Partial<Record<StateVar, Partial<Record<StateVar, number>>>>,
   B: {
-    mood: { sleep: 0.3, workload: -0.35, exercise: 0.2, social: 0.5 },
-    energy: { sleep: 0.55, workload: -0.45, exercise: 0.45 },
-    stress: { workload: 0.8, exercise: -0.35, social: -0.3 },
-    focus: { sleep: 0.35, workload: -0.3 },
-    motivation: { sleep: 0.2, exercise: 0.35 },
-  } as Record<StateVar, Partial<Record<(typeof INPUTS)[number], number>>>,
+    cognition: { sleep: 0.3, workload: -0.3 },
+    emotion: { sleep: 0.25, workload: -0.35, exercise: 0.25, social: 0.4 },
+    energy: { sleep: 0.5, workload: -0.45, exercise: 0.3, rest: 0.25 },
+    motivation: { exercise: 0.25 },
+    recovery: { rest: 0.5, social: 0.25, workload: -0.4, sleep: 0.2 },
+  } as Partial<Record<StateVar, Partial<Record<InputVar, number>>>>,
   noise: 0.35,
-  /** How much better each task goes at each time (added to that day's focus). */
-  window: {
-    learning: { morning: 0.9, afternoon: 0, evening: -0.3, night: -0.9 },
-    analytical: { morning: 0.5, afternoon: 0.4, evening: -0.2, night: -0.6 },
-    creative: { morning: -0.4, afternoon: -0.1, evening: 0.3, night: 0.8 },
-    routine: { morning: 0, afternoon: 0.2, evening: 0, night: -0.3 },
-  },
+  /** Motivation momentum: M_d += 0.45 * progress_(d-1) - 0.4 * obstacle_(d-1). */
+  momentum: { progress: 0.45, obstacle: -0.4 },
+  /** Time-of-day curves (added to the day's cognition for each task; energy curve added to energy). */
+  curves: {
+    learning: { peak: 9.5, amp: 0.9, amp2: 0 },
+    analytical: { peak: 11, amp: 0.6, amp2: 0.3 },
+    creative: { peak: 22, amp: 0.8, amp2: 0 },
+    routine: { peak: 14, amp: 0.3, amp2: 0 },
+    energy: { peak: 10, amp: 0.7, amp2: 0.4 },
+  } as Record<Exclude<Task, 'social'> | 'energy', { peak: number; amp: number; amp2: number }>,
+  /** Focus spans: hours until focus is lost (exponential), and hours to get going. */
+  inertia: { meanSustained: 1.5, switchingCost: -0.4, hardStartCost: -0.3 },
+  /** Each hour of focused work beyond 3 costs this much energy (the energy budget). */
+  taskHourCost: -0.12,
+  /** The internship concern fades with this rate per day (half-life ln2/0.3 = 2.3 days). */
+  concernDecay: 0.3,
 };
 
-type Win = 'morning' | 'afternoon' | 'evening' | 'night';
-const WIN_WORDS: Record<Win, string[]> = {
-  morning: ['in the morning', 'first thing in the morning', 'at 7am', 'at 9am', 'at 10:30am'],
-  afternoon: ['in the afternoon', 'after lunch', 'at 2pm', 'at 4pm'],
-  evening: ['in the evening', 'at 7pm', 'at 6pm'],
-  night: ['late at night', 'at 11pm', 'at night'],
-};
-const FOCUS_WORDS: Record<number, string[]> = {
+export const curveAt = (c: { peak: number; amp: number; amp2: number }, h: number) =>
+  c.amp * Math.cos((2 * Math.PI * (h - c.peak)) / 24) + c.amp2 * Math.cos((4 * Math.PI * (h - c.peak)) / 24);
+
+const level = (x: number) => clamp(Math.round(x), -2, 2);
+const say = (r: Rng, table: Record<number, string[]>, x: number) => r.pick(table[x] ?? table[0] ?? ['']);
+const ampm = (h: number) => (h === 12 ? '12pm' : h > 12 ? `${h - 12}pm` : `${h}am`);
+const win = (h: number) => (h < 12 ? 'in the morning' : h < 17 ? 'in the afternoon' : h < 21 ? 'in the evening' : 'late at night');
+
+const FOCUS: Record<number, string[]> = {
   2: ['was completely in the zone', 'was really focused'],
   1: ['felt focused', 'was productive'],
   0: ['focus was okay', 'focus was average'],
@@ -51,83 +64,140 @@ const FOCUS_WORDS: Record<number, string[]> = {
 const TASK_TEXT: Record<Exclude<Task, 'social'>, string[]> = {
   learning: ['Studied for the stats exam', 'Revised the networks lectures', 'Studied the ML notes'],
   analytical: ['Did some coding on the app', 'Worked through a maths problem set', 'Spent time debugging the backend'],
-  creative: ['Worked on my sketches', 'Brainstormed the poster design', 'Played guitar and wrote a song'],
+  creative: ['Drew some sketches', 'Brainstormed the poster design', 'Played guitar and wrote a song'],
   routine: ['Cleared my emails', 'Did the chores and laundry', 'Sorted out admin'],
 };
-const SAY: Record<StateVar | 'workload' | 'exercise' | 'social' | 'late', Record<number, string[]>> = {
+const SAY: Record<string, Record<number, string[]>> = {
   mood: { 2: ['Honestly a great day.', 'Felt fulfilled today.'], 1: ['Good day overall.', 'A nice day.'], 0: ['An okay day.', 'An ordinary day.'], [-1]: ['Felt low by the end of it.', 'Bit of a bad day.'], [-2]: ['Terrible day, just want it over.', 'Felt miserable tonight.'] },
-  energy: { 2: ['Full of energy all day.'], 1: ['Felt energetic.', 'Felt fresh and well-rested.'], 0: ['Energy was okay.', 'Energy was normal.'], [-1]: ['Felt tired most of the day.', 'A bit sluggish.'], [-2]: ['Completely drained.', 'Exhausted, honestly.'] },
+  energy: { 2: ['Full of energy all day.'], 1: ['Felt energetic.'], 0: ['Energy was okay.', 'Energy was normal.'], [-1]: ['Felt tired most of the day.', 'A bit sluggish overall.'], [-2]: ['Completely drained.', 'Exhausted, honestly.'] },
   stress: { 2: ['Really stressed about the submissions.', 'Overwhelmed by everything.'], 1: ['A bit anxious all day.', 'Felt tense.'], 0: ['Stress was manageable.'], [-1]: ['Felt calm.', 'Pretty relaxed.'], [-2]: ['Totally relaxed.', 'So peaceful today.'] },
-  focus: {},
   motivation: { 2: ['Super motivated for tomorrow.', 'Fired up about the project.'], 1: ['Felt motivated.'], 0: ['Motivation was so-so.'], [-1]: ["Couldn't be bothered with much.", 'Felt lazy.'], [-2]: ['Zero motivation.'] },
-  workload: { 1: ['Heavy day, back-to-back meetings.', 'Deadlines everywhere.', 'Swamped with the handover.'], 0: ['Normal day at work.', 'Regular day, usual workload.'], [-1]: ['Light day at work.', 'Quiet day, not much on.', 'Took the day off.'] },
+  recovery: { 2: ['Feel fully recharged.'], 1: ['Felt rested.', 'Feel refreshed.'], 0: ['Somewhat rested.'], [-1]: ['Feeling run down.', 'Worn out.'], [-2]: ['Running on empty.', 'Properly burnt out.'] },
+  workload: { 1: ['Heavy day, back-to-back meetings.', 'Deadlines everywhere.', 'Swamped with the handover.'], 0: ['Normal day at work.', 'Regular day, usual workload.'], [-1]: ['Light day at work.', 'Quiet day, not much on.'] },
   exercise: { 1: ['Hit the gym after work.', 'Went for a run.', 'Played football with the college lot.'], 0: ['Skipped the gym again.', 'No workout today.'] },
   social: { 1: ['Dinner with Riya.', 'Hung out with Kabir for a bit.', 'Caught up with Meera over chai.'], 0: ["Didn't see anyone today."] },
+  rest: { 1: ['Took a nap after lunch.', 'Went for a walk to clear my head.', 'Meditated for a bit.'], 0: ['Worked through lunch, no break.'] },
   late: { 1: ['Was up late on my phone last night, scrolled till 2am.', 'Doomscrolling again last night.'] },
+  energyAt: { 2: ['Was really alert'], 1: ['Felt alert'], 0: ['Energy was okay'], [-1]: ['Felt sluggish'], [-2]: ['Completely crashed'] },
 };
-const TITLES = { good: ['A good one', 'Small wins', 'Felt like me'], mid: ['Another day', 'Tuesday energy', 'Just a day'], bad: ['Rough one', 'Long day', 'Heavy'] };
+const TITLES = { good: ['A good one', 'Small wins', 'Felt like me'], mid: ['Another day', 'Just a day', 'Middle of the week'], bad: ['Rough one', 'Long day', 'Heavy'] };
 
-const level = (x: number) => clamp(Math.round(x), -2, 2);
-const say = (r: Rng, key: keyof typeof SAY, x: number) => r.pick(SAY[key][x] ?? SAY[key][0] ?? ['']);
+export type Synthetic = {
+  entries: Entry[];
+  signals: DaySignals[];
+  truth: { day: DayKey; state: Record<StateVar, number>; input: Inputs }[];
+};
 
-export type Synthetic = { entries: Entry[]; signals: DaySignals[]; truth: { day: DayKey; state: Record<StateVar, number>; input: Record<string, number> }[] };
+/** The latest Tuesday on or before `day`: the demo journal always ends on one, so every load is identical. */
+export function demoEnd(day: DayKey): DayKey {
+  let d = day;
+  while (new Date(`${d}T12:00:00`).getDay() !== 2) d = addDays(d, -1);
+  return d;
+}
 
 /**
  * Generates `days` evening entries ending on `end`. With `shiftFrom`, days from
- * that index on follow a changed rule (exercise stops lifting mood and starts
- * adding stress), for showing how the model revises itself.
+ * that index on follow a changed rule (exercise stops lifting emotion), for
+ * showing how hypotheses and the model revise themselves.
  */
-export function generate({ end, days = 60, seed = 7, shiftFrom }: { end: DayKey; days?: number; seed?: number; shiftFrom?: number }): Synthetic {
+export function generate({ end, days = 60, seed = 7, shiftFrom, crunch: withCrunch = true }: { end: DayKey; days?: number; seed?: number; shiftFrom?: number; crunch?: boolean }): Synthetic {
   const r = rng(seed);
   const entries: Entry[] = [];
   const signals: DaySignals[] = [];
   const truth: Synthetic['truth'] = [];
-  let prev: Record<StateVar, number> = { mood: 0.3, energy: 0, stress: 0, focus: 0, motivation: 0.2 };
+  let prev: Record<StateVar, number> = { cognition: 0, emotion: 0.2, rhythm: 0, energy: 0, motivation: 0.2, recovery: 0 };
   let lateNight = 0;
+  let progressY = 0;
+  let obstacleY = 0;
   for (let i = 0; i < days; i++) {
     const day = addDays(end, i - days + 1);
-    // Weekends follow a fixed calendar, not today's date, so the demo journal is
-    // the same 60 days whenever it is loaded (only the dates move).
-    const dow = new Date(`${addDays('2026-12-02', i - days + 1)}T12:00:00`).getDay();
+    // Real weekdays. The demo loader always ends on a Tuesday, so every load is the same 60 days.
+    const dow = new Date(`${day}T12:00:00`).getDay();
     const weekend = dow === 0 || dow === 6;
     const shifted = shiftFrom !== undefined && i >= shiftFrom;
-    // Inputs. Late nights follow low mood and stress (that is the loop), and cost sleep.
-    const sleep = clamp(7.2 + (weekend ? 0.5 : 0) - 1.5 * lateNight + 0.6 * r.normal(), 4, 9.5);
+    // Days 18 to 32 are an exam-and-deadline stretch: mostly heavy days and less sleep.
+    const crunch = withCrunch && i >= 18 && i <= 32;
     const u = r.next();
-    // Days 18 to 30 are an exam-and-deadline stretch: mostly heavy days, which is where the spiral starts.
-    const crunch = i >= 18 && i <= 30;
-    const workload = weekend ? (u < (crunch ? 0.2 : 0.6) ? -1 : crunch ? 1 : 0) : u < (crunch ? 0.8 : 0.35) ? 1 : u < 0.55 ? -1 : 0;
-    const exercise = r.next() < clamp(0.55 + 0.4 * prev.energy, 0.1, 0.9) ? 1 : 0;
-    const social = r.next() < (weekend ? 0.7 : 0.35) ? 1 : 0;
-    const input = { sleep, workload, exercise, social, lateScreen: lateNight };
-    const B = shifted ? { ...PLANTED.B, mood: { ...PLANTED.B.mood, exercise: -0.3 }, stress: { ...PLANTED.B.stress, exercise: 0.3 } } : PLANTED.B;
-    const state = {} as Record<StateVar, number>;
-    for (const s of STATES) {
-      let x = s === 'mood' ? -0.3 : s === 'motivation' ? 0.1 : 0;
-      for (const [k, a] of Object.entries(PLANTED.A[s])) x += a! * prev[k as StateVar];
-      for (const [k, b] of Object.entries(B[s])) x += b! * (k === 'sleep' ? sleep - 7 : input[k as keyof typeof input]);
+    const input: Inputs = {
+      sleep: clamp(7.1 + (weekend ? 1.0 : 0) - (crunch ? 0.5 : 0) - 1.5 * lateNight + 0.5 * r.normal(), 4, 9.5),
+      workload: weekend ? (u < (crunch ? 0.15 : 0.6) ? -1 : crunch && u < 0.75 ? 1 : 0) : u < (crunch ? 0.9 : 0.35) ? 1 : u < 0.55 ? -1 : 0,
+      exercise: r.next() < clamp(0.55 + 0.4 * prev.energy, 0.1, 0.9) ? 1 : 0,
+      social: r.next() < (weekend ? 0.7 : 0.35) ? 1 : 0,
+      lateScreen: lateNight,
+      rest: r.next() < clamp((weekend ? 0.5 : 0.2) + (prev.recovery < -0.5 ? 0.3 : 0), 0, 0.9) ? 1 : 0,
+    };
+    // Coffee goes with weekends (and so with longer sleep) but does nothing itself.
+    const coffee = r.next() < (weekend ? 0.9 : 0.08) ? 1 : 0;
+    // The day's work blocks are drawn first: their total length drains energy.
+    const nBlocks = 1 + (r.next() < 0.5 ? 1 : 0) + (r.next() < 0.25 ? 1 : 0);
+    const blocks = Array.from({ length: nBlocks }, () => ({ task: r.pick(['learning', 'analytical', 'creative', 'routine'] as const), hour: 7 + r.int(17), hours: 1 + r.int(3) }));
+    const taskHours = blocks.reduce((a, b) => a + b.hours, 0);
+    const B = shifted ? { ...PLANTED.B, emotion: { ...PLANTED.B.emotion, exercise: -0.3 } } : PLANTED.B;
+    const state = { ...prev } as Record<StateVar, number>;
+    for (const s of ['cognition', 'emotion', 'energy', 'motivation', 'recovery'] as const) {
+      let x = s === 'emotion' ? -0.1 : 0;
+      for (const [k, a] of Object.entries(PLANTED.A[s] ?? {})) x += a! * prev[k as StateVar];
+      for (const [k, b] of Object.entries(B[s] ?? {})) x += b! * (k === 'sleep' ? input.sleep - 7 : input[k as InputVar]);
+      if (s === 'motivation') x += PLANTED.momentum.progress * progressY + PLANTED.momentum.obstacle * obstacleY;
+      if (s === 'energy') x += PLANTED.taskHourCost * (taskHours - 3);
       state[s] = clamp(x + PLANTED.noise * r.normal(), -2.4, 2.4);
     }
-    truth.push({ day, state: { ...state }, input });
+    state.rhythm = 0;
+    truth.push({ day, state: { ...state }, input: { ...input } });
 
-    // The entry: a few sentences, each said only some of the time (most days leave things out).
     const parts: string[] = [];
-    if (lateNight && r.next() < 0.6) parts.push(say(r, 'late', 1));
-    if (r.next() < 0.9) parts.push(say(r, 'workload', workload));
-    const blocks = 1 + (r.next() < 0.5 ? 1 : 0);
-    for (let b = 0; b < blocks; b++) {
-      const task = r.pick(['learning', 'analytical', 'creative', 'routine'] as const);
-      const win = r.pick(['morning', 'afternoon', 'evening', 'night'] as const);
-      const outcome = level(state.focus + PLANTED.window[task][win] + 0.3 * r.normal());
-      parts.push(`${r.pick(TASK_TEXT[task])} ${r.pick(WIN_WORDS[win])} and ${r.pick(FOCUS_WORDS[outcome])}.`);
+    if (lateNight && r.next() < 0.6) parts.push(say(r, SAY.late, 1));
+    if (r.next() < 0.9) parts.push(say(r, SAY.workload, input.workload));
+    if (coffee && r.next() < 0.8) parts.push(r.pick(['Had a coffee first thing.', 'Two coffees today.', 'Grabbed a latte on the way.']));
+    else if (!coffee && r.next() < 0.5) parts.push('No coffee today.');
+
+    // Work blocks: a task at a stated time, for a stated length, and how it went.
+    const switching = nBlocks >= 3 && r.next() < 0.7;
+    for (const { task, hour, hours } of blocks) {
+      const hardStart = r.next() < 0.25 + (state.energy < -0.5 ? 0.35 : 0);
+      const outcome = level(state.cognition + curveAt(PLANTED.curves[task], hour) + (switching ? PLANTED.inertia.switchingCost : 0) + (hardStart ? PLANTED.inertia.hardStartCost : 0) + 0.3 * r.normal());
+      const when =r.next() < 0.5 ? `at ${ampm(hour)}` : win(hour);
+      parts.push(`${r.pick(TASK_TEXT[task])} for ${hours === 1 ? 'an hour' : `${hours} hours`} ${when} and ${r.pick(FOCUS[outcome])}.`);
+      if (r.next() < 0.45) parts.push(hardStart ? 'Took ages to get started on it.' : 'Got started straight away.');
+      if (r.next() < 0.4) {
+        // Hours until focus goes: exponential with the planted mean, cut off at the block's length.
+        const span = -Math.log(Math.max(r.next(), 1e-6)) * PLANTED.inertia.meanSustained;
+        parts.push(span < hours ? `Lost focus after ${Math.max(10, Math.round((span * 60) / 10) * 10)} minutes.` : `Kept going for ${hours === 1 ? 'an hour' : `${hours} hours`} straight.`);
+      }
     }
-    if (exercise ? r.next() < 0.85 : r.next() < 0.5) parts.push(say(r, 'exercise', exercise));
-    if (social ? r.next() < 0.85 : r.next() < 0.25) parts.push(say(r, 'social', social));
-    if (r.next() < 0.85) parts.push(say(r, 'energy', level(state.energy)));
-    if (r.next() < 0.8) parts.push(say(r, 'stress', level(state.stress)));
-    if (r.next() < 0.6) parts.push(say(r, 'motivation', level(state.motivation)));
-    if (r.next() < 0.9) parts.push(say(r, 'mood', level(state.mood)));
-    const m = level(state.mood);
+    if (switching) parts.push('Kept switching between the app and emails.');
+    if (r.next() < 0.55) {
+      const h = r.pick([8, 10, 11, 13, 15, 16, 18, 20, 22]);
+      parts.push(`${say(r, SAY.energyAt, level(state.energy + curveAt(PLANTED.curves.energy, h) + 0.25 * r.normal()))} ${r.next() < 0.5 ? `at ${ampm(h)}` : win(h)}.`);
+    }
+    if (input.exercise ? r.next() < 0.85 : r.next() < 0.5) parts.push(say(r, SAY.exercise, input.exercise));
+    if (input.social ? r.next() < 0.85 : r.next() < 0.25) parts.push(say(r, SAY.social, input.social));
+    if (input.rest ? r.next() < 0.85 : r.next() < 0.2) parts.push(say(r, SAY.rest, input.rest));
+
+    // Goals: progress and obstacles drive tomorrow's motivation (momentum).
+    const goal = i < 45 ? r.pick(['thesis', 'app']) : 'thesis';
+    const g = r.next();
+    progressY = g < 0.3 + (state.cognition > 0 ? 0.25 : 0) ? 1 : 0;
+    obstacleY = !progressY && g < 0.75 && r.next() < 0.3 + (state.cognition < 0 ? 0.25 : 0) ? 1 : 0;
+    if (progressY) parts.push(`Made good progress on the ${goal}.`);
+    else if (obstacleY) parts.push(`Got stuck on the ${goal} because of a nasty bug.`);
+    else if (r.next() < 0.3) parts.push(`Worked on the ${goal} for a bit.`);
+
+    // Concerns: the internship rejection fades; money worries keep coming back.
+    if (i >= 12 && i <= 24) {
+      const t = i - 12;
+      const intensity = 2 * Math.exp(-PLANTED.concernDecay * t);
+      if ([0, 1, 2, 4, 6, 9].includes(t)) parts.push(intensity >= 1.5 ? 'Still really gutted about the internship.' : intensity >= 0.75 ? 'Still upset about the internship.' : 'A bit bothered about the internship.');
+      if (t === 12) parts.push('Finally made peace with the internship.');
+    }
+    if (i % 9 === 4) parts.push('Worried about money, again.');
+
+    if (r.next() < 0.85) parts.push(say(r, SAY.energy, level(state.energy)));
+    if (r.next() < 0.75) parts.push(say(r, SAY.stress, level(-0.6 * state.emotion + 0.6 * input.workload + 0.3 * r.normal())));
+    if (r.next() < 0.6) parts.push(say(r, SAY.motivation, level(state.motivation)));
+    if (r.next() < 0.6) parts.push(say(r, SAY.recovery, level(state.recovery)));
+    if (r.next() < 0.9) parts.push(say(r, SAY.mood, level(state.emotion + 0.25 * r.normal())));
+    const m = level(state.emotion);
     const hour = 21 + r.int(3);
     entries.push({
       id: `syn-${day}`,
@@ -140,11 +210,11 @@ export function generate({ end, days = 60, seed = 7, shiftFrom }: { end: DayKey;
     });
     signals.push({
       day,
-      sleepMinutes: Math.round(sleep * 60),
+      sleepMinutes: Math.round(input.sleep * 60),
       sleepSource: 'phone-estimate',
       bedAt: null,
       wakeAt: null,
-      steps: exercise ? 8000 + r.int(4000) : 2500 + r.int(3000),
+      steps: input.exercise ? 8000 + r.int(4000) : 2500 + r.int(3000),
       restingHeartRate: null,
       hrv: null,
       screenMinutes: null,
@@ -154,7 +224,7 @@ export function generate({ end, days = 60, seed = 7, shiftFrom }: { end: DayKey;
       source: 'device',
     });
     // Tonight's phone use shows up on tomorrow's row (sleep belongs to the day you wake).
-    lateNight = r.next() < clamp(0.08 + 0.45 * (state.mood < -0.5 ? 1 : 0) + 0.25 * (state.energy < -0.5 ? 1 : 0) + 0.2 * (state.stress > 0.5 ? 1 : 0), 0, 0.85) ? 1 : 0;
+    lateNight = r.next() < clamp(0.08 + 0.45 * (state.emotion < -0.5 ? 1 : 0) + 0.25 * (state.energy < -0.5 ? 1 : 0), 0, 0.85) ? 1 : 0;
     prev = state;
   }
   return { entries, signals, truth };

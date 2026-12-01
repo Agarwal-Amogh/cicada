@@ -1,9 +1,11 @@
+import { type Href, router } from 'expo-router';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Defs, Marker, Path, Text as SvgText } from 'react-native-svg';
 
 import { Body, Card, Empty, Label, LabScreen, Loading, Row, StatusPill, Why } from '@/components/lab/ui';
+import { PressableScale } from '@/components/PressableScale';
 import { formatDay } from '@/domain/dates';
-import { type Loop, tokenLabel, useSelfLab } from '@/selflab';
+import { experimentResult, type Loop, tokenLabel, useExperiments, useSelfLab } from '@/selflab';
 import { fonts, space, type, useColors } from '@/theme/tokens';
 
 const SHORT: Record<string, string> = {
@@ -17,7 +19,34 @@ const SHORT: Record<string, string> = {
   low_mood: 'low mood',
   good_mood: 'good mood',
 };
+/** The condition a loop's lever maps to, for a personal experiment (does it still go with lower emotion the next day?). */
+const LEVER: Record<string, string> = { late_night: 'lateNight', short_sleep: 'shortSleep', skipped_gym: 'exercise', gym: 'exercise' };
 const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+
+/** Start (or follow) a personal experiment on the loop's lever, from tomorrow, with no change to journaling. */
+function Experiment({ loop }: { loop: Loop }) {
+  const colors = useColors();
+  const lab = useSelfLab();
+  const ex = useExperiments();
+  const lever = loop.tokens.find((t) => LEVER[t]);
+  if (!lever || !lab) return null;
+  const id = `${LEVER[lever]}>emotion>1`;
+  const running = ex.list.find((e) => e.id === id);
+  const result = running ? experimentResult(lab.days, id, running.start) : null;
+  return running && result ? (
+    <View style={{ gap: 2 }}>
+      <Text style={[type.callout, { color: colors.text, fontFamily: fonts.semibold }]}>{`Experiment running since ${formatDay(running.start)}`}</Text>
+      <Body dim>{`${result.daysSince} written days since. ${result.verdict}`}</Body>
+      <PressableScale onPress={() => ex.stop(id)} accessibilityRole="button">
+        <Text style={[type.caption, { color: colors.textSecondary }]}>Stop</Text>
+      </PressableScale>
+    </View>
+  ) : (
+    <PressableScale onPress={() => ex.start(id, `${tokenLabel(lever)} and next-day emotion`)} accessibilityRole="button">
+      <Text style={[type.callout, { color: colors.accent, fontFamily: fonts.semibold }]}>Try it as an experiment from tomorrow ›</Text>
+    </PressableScale>
+  );
+}
 
 function Cycle({ loop }: { loop: Loop }) {
   const colors = useColors();
@@ -101,6 +130,7 @@ export default function Loops() {
             <Label>One small change to try</Label>
             <Text style={[type.entry, { color: colors.text }]}>{top.suggestion}</Text>
             <Body dim>{top.check}</Body>
+            <Experiment loop={top} />
           </Card>
           <Card>
             <Label>Other explanations</Label>
@@ -118,6 +148,12 @@ export default function Loops() {
               <Body>{o.tokens.map(tokenLabel).join(' → ')} → back</Body>
             </Card>
           ))}
+          <PressableScale onPress={() => router.push('/self-lab/universe' as Href)} accessibilityRole="button">
+            <Card>
+              <Text style={[type.headline, { color: colors.text }]}>Kinds of day and how you move between them ›</Text>
+              <Body dim>The transitions between the day types the maths found, in your behavioural universe.</Body>
+            </Card>
+          </PressableScale>
           <Card>
             <Label>Mood from one day to the next</Label>
             <View style={{ gap: space.xs }}>

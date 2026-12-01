@@ -1,25 +1,30 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Body, Card, Chips, IntervalBar, Label, LabScreen, Loading, Row, Stepper, Why } from '@/components/lab/ui';
+import { Body, Card, Chips, IntervalBar, Kind, Label, LabScreen, Loading, Row, Stepper, Why } from '@/components/lab/ui';
 import { PressableScale } from '@/components/PressableScale';
-import { type Candidate, type Design, design, type DesignRequest, type Task, useSelfLab } from '@/selflab';
+import { type Candidate, conditionsFor, type ConditionSet, type Design, design, type DesignRequest, type PlanStyle, STATE_LABEL, type StateVar, type Task, useSelfLab } from '@/selflab';
 import { fonts, radius, space, type, useColors } from '@/theme/tokens';
 
-type Goal = { id: Task; label: string; name: string; on: boolean; hours: number };
+type Goal = { id: Task; label: string; name: string; on: boolean; hours: number; deadline: number | null };
 const START: Goal[] = [
-  { id: 'learning', label: 'Focused study', name: 'Study', on: true, hours: 2 },
-  { id: 'analytical', label: 'Deep work', name: 'Deep work', on: false, hours: 2 },
-  { id: 'creative', label: 'Creative time', name: 'Creative', on: true, hours: 1 },
-  { id: 'routine', label: 'Admin & chores', name: 'Admin', on: false, hours: 1 },
+  { id: 'learning', label: 'Focused study', name: 'Study', on: true, hours: 3, deadline: null },
+  { id: 'analytical', label: 'Deep work', name: 'Deep work', on: false, hours: 2, deadline: null },
+  { id: 'creative', label: 'Creative time', name: 'Creative', on: true, hours: 2, deadline: null },
+  { id: 'routine', label: 'Admin & chores', name: 'Admin', on: false, hours: 1, deadline: null },
 ];
-const KIND_COLOR: Record<string, string> = { learning: '#9DB0CF', analytical: '#B9A6C9', creative: '#D9B24C', routine: '#C9AE86', social: '#D9A8A0' };
-const PRIORITY = [
-  { id: 'fit', label: 'Best for my rhythm' },
-  { id: 'rest', label: 'Most rest' },
-  { id: 'evening', label: 'Free evening' },
-] as const;
-type Priority = (typeof PRIORITY)[number]['id'];
+const KIND_COLOR: Record<string, string> = { learning: '#9DB0CF', analytical: '#B9A6C9', creative: '#D9B24C', routine: '#C9AE86', social: '#D9A8A0', rest: '#A9BFA6', exercise: '#93AE98' };
+const STYLE_TEXT: Record<PlanStyle, [string, string]> = {
+  focus: ['Focus-first', 'Puts work where it has gone best for you, even if the day is fuller.'],
+  balanced: ['Balanced', 'Good times for work, with a real break and some evening left.'],
+  recovery: ['Recovery-first', 'Protects rest and an early finish; adds a rest block.'],
+};
+const TARGETS: { state: StateVar; label: string }[] = [
+  { state: 'energy', label: 'Energy' },
+  { state: 'emotion', label: 'Feeling good' },
+  { state: 'recovery', label: 'Feeling rested' },
+  { state: 'cognition', label: 'Focus' },
+];
 const hh = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:00`;
 
 function Timeline({ c, wake, bed, fixed }: { c: Candidate; wake: number; bed: number; fixed: DesignRequest['fixed'] }) {
@@ -34,9 +39,7 @@ function Timeline({ c, wake, bed, fixed }: { c: Candidate; wake: number; bed: nu
           <View key={`f${f.start}`} style={[styles.block, { left: pos(f.start), width: width(f.start, f.end), backgroundColor: colors.textSecondary, opacity: 0.45 }]} />
         ))}
         {c.blocks.map((b) => (
-          <View key={b.name} style={[styles.block, { left: pos(b.start), width: width(b.start, b.end), backgroundColor: KIND_COLOR[b.kind] }]}>
-            <Text numberOfLines={1} style={[type.caption, { color: '#1F2744', fontFamily: fonts.semibold, fontSize: 11 }]}>{b.name}</Text>
-          </View>
+          <View key={`${b.name}${b.start}`} style={[styles.block, { left: pos(b.start), width: width(b.start, b.end), backgroundColor: KIND_COLOR[b.kind] }]} />
         ))}
       </View>
       <Row>
@@ -54,52 +57,91 @@ export default function DesignTomorrow() {
   const [goals, setGoals] = useState(START);
   const [wake, setWake] = useState(7);
   const [bed, setBed] = useState(23);
+  const [noWorkAfter, setNoWorkAfter] = useState(22);
   const [fixed, setFixed] = useState<NonNullable<DesignRequest['fixed']>>([{ label: 'Classes', start: 10, end: 13 }]);
   const [exercise, setExercise] = useState(true);
   const [social, setSocial] = useState(false);
-  const [priority, setPriority] = useState<Priority>('fit');
+  const [style, setStyle] = useState<PlanStyle>('balanced');
   const [result, setResult] = useState<{ d: Design; req: DesignRequest } | null>(null);
+  const [want, setWant] = useState<Partial<Record<StateVar, number>>>({ energy: 0.5 });
+  const [conditions, setConditions] = useState<ConditionSet[] | null>(null);
 
   const set = (i: number, patch: Partial<Goal>) => setGoals(goals.map((g, k) => (k === i ? { ...g, ...patch } : g)));
   const run = () => {
     if (!lab) return;
-    const req: DesignRequest = { wake, bed, fixed, exercise, social, tasks: goals.filter((g) => g.on).map((g) => ({ name: g.name, kind: g.id, hours: g.hours })) };
-    setResult({ d: design(req, lab.rhythm, lab.model, lab.latest), req });
+    const req: DesignRequest = { wake, bed, fixed, exercise, social, noWorkAfter, tasks: goals.filter((g) => g.on).map((g) => ({ name: g.name, kind: g.id, hours: g.hours, deadline: g.deadline ?? undefined })) };
+    setResult({ d: design(req, { rhythm: lab.rhythm, model: lab.model, inertia: lab.inertia, energy: lab.energy, recovery: lab.recovery, today: lab.latest }), req });
   };
-  const order = (cs: Candidate[]) =>
-    [...cs].sort((a, b) => (priority === 'rest' ? b.longestBreak - a.longestBreak : priority === 'evening' ? b.freeEvening - a.freeEvening : b.fit - a.fit));
-  const tag = (c: Candidate, all: Candidate[]) =>
-    c.fit === Math.max(...all.map((x) => x.fit)) ? 'Best for your rhythm' : c.longestBreak === Math.max(...all.map((x) => x.longestBreak)) ? 'Most rest' : 'Free evening';
+  const solveConditions = () => {
+    if (!lab) return;
+    setConditions(conditionsFor(lab.model, lab.latest, Object.entries(want).map(([state, atLeast]) => ({ state: state as StateVar, atLeast: atLeast! }))).options);
+  };
+  const toggle = (on: boolean, flip: () => void, text: string) => (
+    <PressableScale onPress={flip} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={styles.check}>
+      <View style={[styles.box, { borderColor: colors.accent, backgroundColor: on ? colors.accent : 'transparent' }]} />
+      <Text style={[type.callout, { color: colors.text }]}>{text}</Text>
+    </PressableScale>
+  );
+  const plan = result?.d.candidates.find((c) => c.style === style);
 
   return (
-    <LabScreen label="Self Lab · flagship" title="Design tomorrow." line="Tell it the day you want. It works backwards to the plans that fit you.">
+    <LabScreen label="Self Lab · inverse modelling" title="Design tomorrow." line="Tell it the day you want. It works backwards through your own patterns to plans that fit.">
       {!lab ? (
         <Loading />
       ) : (
         <>
           <Card>
-            <Label>What do you want from tomorrow?</Label>
-            {goals.map((g, i) => (
-              <Row key={g.id}>
-                <PressableScale onPress={() => set(i, { on: !g.on })} accessibilityRole="checkbox" accessibilityState={{ checked: g.on }} style={styles.check}>
-                  <View style={[styles.box, { borderColor: colors.accent, backgroundColor: g.on ? colors.accent : 'transparent' }]} />
-                  <Text style={[type.callout, { color: colors.text }]}>{g.label}</Text>
-                </PressableScale>
-                {g.on && <Stepper value={g.hours} min={1} max={5} onChange={(v) => set(i, { hours: v })} format={(v) => `${v} h`} />}
+            <Label>How do you want tomorrow to feel?</Label>
+            <Body dim>Cicada searches the things you control (sleep, workload, exercise, people, rest) for the mix most likely to get there, using your fitted model.</Body>
+            {TARGETS.map((t) => (
+              <Row key={t.state}>
+                {toggle(want[t.state] !== undefined, () => setWant((w) => (w[t.state] === undefined ? { ...w, [t.state]: 0.5 } : Object.fromEntries(Object.entries(w).filter(([k]) => k !== t.state)))), t.label)}
+                {want[t.state] !== undefined && <Stepper value={want[t.state]!} min={-1} max={1.5} step={0.5} onChange={(v) => setWant((w) => ({ ...w, [t.state]: v }))} format={(v) => `≥ ${v}`} />}
               </Row>
             ))}
+            <PressableScale onPress={solveConditions} accessibilityRole="button" style={[styles.go2, { borderColor: colors.accent }]}>
+              <Text style={[type.callout, { color: colors.accent, fontFamily: fonts.semibold }]}>Work backwards to the conditions</Text>
+            </PressableScale>
+            {conditions && conditions.length === 0 && <Body dim>The model is not fitted yet, or nothing in your journal reaches those targets.</Body>}
+            {conditions?.map((o, i) => (
+              <View key={i} style={{ gap: 2, paddingVertical: space.xs }}>
+                <Row>
+                  <Text style={[type.callout, { color: colors.text, fontFamily: fonts.semibold }]}>{`${Math.round(o.probability * 100)}% likely`}</Text>
+                  <Text style={[type.caption, { color: colors.textSecondary }]}>{o.change === 0 ? 'your usual day' : `${o.change} change${o.change === 1 ? '' : 's'} from usual`}</Text>
+                </Row>
+                <Text style={[type.caption, { color: colors.textSecondary }]}>
+                  {`${o.plan.sleep} h sleep · ${o.plan.workload === 1 ? 'heavy' : o.plan.workload === -1 ? 'light' : 'normal'} day${o.plan.exercise ? ' · exercise' : ''}${o.plan.social ? ' · see people' : ''}${o.plan.rest ? ' · a nap or walk' : ''}`}
+                </Text>
+              </View>
+            ))}
+            {conditions && conditions.length > 0 && (
+              <>
+                <Kind kind="simulation" />
+                <Body dim>Each option was run 150 times through your model with its uncertainty. Only options that nothing else beats on both likelihood and how much you&apos;d change are shown.</Body>
+              </>
+            )}
+          </Card>
+
+          <Card>
+            <Label>What needs doing?</Label>
+            {goals.map((g, i) => (
+              <View key={g.id} style={{ gap: 4 }}>
+                <Row>
+                  {toggle(g.on, () => set(i, { on: !g.on }), g.label)}
+                  {g.on && <Stepper value={g.hours} min={1} max={6} onChange={(v) => set(i, { hours: v })} format={(v) => `${v} h`} />}
+                </Row>
+                {g.on && (
+                  <Row>
+                    <Body dim>{g.deadline === null ? 'No deadline' : `Done by ${hh(g.deadline)}`}</Body>
+                    <Stepper value={g.deadline ?? 24} min={9} max={24} onChange={(v) => set(i, { deadline: v >= 24 ? null : v })} format={(v) => (v >= 24 ? 'none' : hh(v))} />
+                  </Row>
+                )}
+              </View>
+            ))}
             <Row>
-              <PressableScale onPress={() => setExercise(!exercise)} accessibilityRole="checkbox" accessibilityState={{ checked: exercise }} style={styles.check}>
-                <View style={[styles.box, { borderColor: colors.accent, backgroundColor: exercise ? colors.accent : 'transparent' }]} />
-                <Text style={[type.callout, { color: colors.text }]}>Exercise</Text>
-              </PressableScale>
-              <PressableScale onPress={() => setSocial(!social)} accessibilityRole="checkbox" accessibilityState={{ checked: social }} style={styles.check}>
-                <View style={[styles.box, { borderColor: colors.accent, backgroundColor: social ? colors.accent : 'transparent' }]} />
-                <Text style={[type.callout, { color: colors.text }]}>See people</Text>
-              </PressableScale>
+              {toggle(exercise, () => setExercise(!exercise), 'Exercise')}
+              {toggle(social, () => setSocial(!social), 'See people')}
             </Row>
-            <Label>What matters most?</Label>
-            <Chips options={[...PRIORITY]} value={priority} onChange={setPriority} />
           </Card>
 
           <Card>
@@ -112,7 +154,11 @@ export default function DesignTomorrow() {
               <Body>Bed</Body>
               <Stepper value={bed} min={20} max={26} onChange={setBed} format={hh} />
             </Row>
-            <Body dim>{`That leaves ${24 - (bed - wake)} h for sleep.`}</Body>
+            <Row>
+              <Body>No work after</Body>
+              <Stepper value={noWorkAfter} min={16} max={bed} onChange={setNoWorkAfter} format={hh} />
+            </Row>
+            <Body dim>{`That leaves ${24 - (bed - wake)} h for sleep. Plans never go under 7 h.`}</Body>
             <Label>Fixed commitments</Label>
             {fixed.map((f, i) => (
               <View key={i} style={{ gap: 4 }}>
@@ -142,65 +188,66 @@ export default function DesignTomorrow() {
             <Card>
               <Text style={[type.headline, { color: colors.text }]}>That day doesn&apos;t fit.</Text>
               {result.d.problems.map((p) => (
-                <Body key={p}>• {p}</Body>
+                <Body key={p}>{`• ${p}`}</Body>
               ))}
             </Card>
           )}
 
           {result && result.d.feasible && (
             <>
-              <Card style={{ backgroundColor: colors.elevated }}>
-                <Text style={[type.headline, { color: colors.text }]}>
-                  {result.d.mode === 'learned' ? 'Planned from your own patterns' : 'Planned around your constraints only'}
-                </Text>
-                <Body dim>
-                  {result.d.mode === 'learned'
-                    ? `Searched every way to fit ${result.req.tasks.length} tasks into your free hours, scored each against when that kind of work has gone well for you, and kept the plans that nothing else beats on rhythm, rest and free evening at once.`
-                    : 'Your entries do not yet say enough about when work goes well, so these plans only respect your hours and commitments.'}
-                </Body>
-              </Card>
-              {order(result.d.candidates).map((c, i, all) => (
-                <Card key={i}>
+              <Chips options={(['focus', 'balanced', 'recovery'] as const).map((id) => ({ id, label: STYLE_TEXT[id][0] }))} value={style} onChange={setStyle} />
+              {result.d.warnings.map((w) => (
+                <Card key={w} style={{ backgroundColor: colors.elevated }}>
+                  <Body>{w}</Body>
+                </Card>
+              ))}
+              {plan && (
+                <Card>
                   <Row>
-                    <Label>{`Option ${i + 1}`}</Label>
-                    <Text style={[type.caption, { color: colors.accent, fontFamily: fonts.semibold }]}>{tag(c, all)}</Text>
+                    <Label>{STYLE_TEXT[plan.style][0]}</Label>
+                    <Text style={[type.caption, { color: colors.textSecondary }]}>{result.d.mode === 'learned' ? 'from your patterns' : 'constraints only'}</Text>
                   </Row>
-                  <Timeline c={c} wake={result.req.wake} bed={result.req.bed} fixed={result.req.fixed} />
-                  {c.blocks.map((b) => (
-                    <Row key={b.name}>
+                  <Body dim>{STYLE_TEXT[plan.style][1]}</Body>
+                  <Timeline c={plan} wake={result.req.wake} bed={result.req.bed} fixed={result.req.fixed} />
+                  {plan.blocks.map((b) => (
+                    <Row key={`${b.name}${b.start}`}>
                       <View style={[styles.swatch, { backgroundColor: KIND_COLOR[b.kind] }]} />
                       <Text style={[type.callout, { color: colors.text, flex: 1 }]}>{b.name}</Text>
                       <Text style={[type.callout, { color: colors.textSecondary }]}>{`${hh(b.start)}–${hh(b.end)}`}</Text>
                     </Row>
                   ))}
-                  <Row>
-                    <Text style={[type.caption, { color: colors.textSecondary }]}>{`Rhythm fit ${c.fit >= 0 ? '+' : ''}${c.fit}`}</Text>
-                    <Text style={[type.caption, { color: colors.textSecondary }]}>{`${c.longestBreak} h break`}</Text>
-                    <Text style={[type.caption, { color: colors.textSecondary }]}>{`${c.freeEvening} h free evening`}</Text>
-                  </Row>
-                  {c.reasons.map((r) => (
-                    <Body key={r} dim>
-                      {`• ${r}`}
-                    </Body>
+                  <Label>Why it looks like this</Label>
+                  {plan.reasons.map((r) => (
+                    <Body key={r} dim>{`• ${r}`}</Body>
                   ))}
-                </Card>
-              ))}
-              {result.d.forecast?.ok && (
-                <Card>
-                  <Label>What your model expects for tomorrow</Label>
-                  {(['energy', 'mood', 'stress'] as const).map((k) => {
-                    const b = result.d.forecast!.days[0][k];
-                    return (
-                      <View key={k} style={{ gap: 4 }}>
-                        <Row>
-                          <Body>{k[0].toUpperCase() + k.slice(1)}</Body>
-                          <Text style={[type.caption, { color: colors.textSecondary }]}>{`${b.mean} (likely ${b.low} to ${b.high})`}</Text>
-                        </Row>
-                        <IntervalBar value={b.mean} low={b.low} high={b.high} color={k === 'stress' ? (b.mean > 0 ? '#B0705F' : '#5C8666') : undefined} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {plan.modules.map((m) => (
+                      <View key={m} style={{ borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2, backgroundColor: colors.elevated }}>
+                        <Text style={[type.caption, { color: colors.text, fontSize: 11 }]}>{m}</Text>
                       </View>
-                    );
-                  })}
-                  <Body dim>On a -2 to 2 scale, from 400 runs of your fitted model with this day&apos;s sleep and workload. A range, not a promise.</Body>
+                    ))}
+                  </View>
+                  {plan.forecast?.ok && (
+                    <>
+                      <Label>What your model expects tomorrow</Label>
+                      <Kind kind="simulation" />
+                      {(['energy', 'emotion', 'recovery', 'cognition'] as const).map((k) => {
+                        const b = plan.forecast!.days[0][k];
+                        return (
+                          <View key={k} style={{ gap: 4 }}>
+                            <Row>
+                              <Body>{STATE_LABEL[k]}</Body>
+                              <Text style={[type.caption, { color: colors.textSecondary }]}>{`${b.mean} (likely ${b.low} to ${b.high})`}</Text>
+                            </Row>
+                            <IntervalBar value={b.mean} low={b.low} high={b.high} />
+                          </View>
+                        );
+                      })}
+                      {plan.forecast.warnings.map((w) => (
+                        <Body key={w} dim>{w}</Body>
+                      ))}
+                    </>
+                  )}
                 </Card>
               )}
               <Why version={lab.model.modelVersion} n={lab.timed.length} limitations={result.d.limitations} />
@@ -217,7 +264,8 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 6, borderWidth: 2 },
   input: { flex: 1, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 6, fontFamily: fonts.regular, fontSize: 15 },
   go: { borderRadius: radius.pill, paddingVertical: space.md + 2, alignItems: 'center' },
+  go2: { borderRadius: radius.pill, paddingVertical: space.sm + 2, alignItems: 'center', borderWidth: 1.5 },
   strip: { height: 30, borderRadius: 8, overflow: 'hidden' },
-  block: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 4, borderRadius: 6 },
+  block: { position: 'absolute', top: 0, bottom: 0, borderRadius: 6 },
   swatch: { width: 12, height: 12, borderRadius: 3 },
 });

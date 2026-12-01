@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { Body, Card, Empty, IntervalBar, Label, LabScreen, Loading, Row, StatusPill } from '@/components/lab/ui';
-import { label, STATES, useSelfLab } from '@/selflab';
+import { label, STATE_LABEL, STATES, useSelfLab } from '@/selflab';
 import { fonts, space, type, useColors } from '@/theme/tokens';
 
 export default function ModelCard() {
@@ -9,7 +9,7 @@ export default function ModelCard() {
   const lab = useSelfLab();
   const m = lab?.model;
   return (
-    <LabScreen label="Self Lab · under the hood" title="How it is fitted." line="Every number the model learned, its range, and how it did on days it had not seen.">
+    <LabScreen label="Self Lab · under the hood" title="The state model." line="Every number it learned, its range, and how it did on days it had not seen.">
       {!lab || !m ? (
         <Loading />
       ) : m.status === 'insufficient_data' ? (
@@ -21,30 +21,31 @@ export default function ModelCard() {
               <Label>The equation</Label>
               <StatusPill status={m.status} n={m.n} />
             </Row>
-            <Text style={[type.callout, { color: colors.text, fontFamily: fonts.semibold }]}>today = c + A · yesterday + B · inputs + noise</Text>
-            <Body dim>Five states (mood, energy, stress, focus, motivation) and five inputs (sleep, workload, exercise, people, late phone use), fitted by ridge regression. Ranges come from 200 refits on resampled days.</Body>
-            <Text style={[type.caption, { color: colors.textSecondary }]}>{`${m.modelVersion} · stability ${m.stability}${m.stability < 1 ? ' (cannot run away)' : ''}`}</Text>
+            <Text style={{ fontFamily: 'monospace', fontSize: 14, color: colors.text }}>X(t+1) = c + A·X(t) + B·U(t+1) + ε</Text>
+            <Body dim>X = cognition, emotion, rhythm, energy, motivation, recovery. U = sleep, workload, exercise, people, late phone use, rest. Ridge regression per state; ranges from 150 refits on resampled days.</Body>
+            <Text style={[type.caption, { color: colors.textSecondary }]}>{`${m.modelVersion} · stability ${m.stability}${m.stability < 1 ? ' (cannot run away)' : ''} · ${m.coupled ? 'links between states estimated' : 'own-state links only (too few days for more)'}`}</Text>
           </Card>
           <Card>
             <Label>Tested on days it had not seen</Label>
-            <Body dim>Each day predicted using only earlier days. Lower error is better.</Body>
+            <Body dim>Each day predicted using only earlier days. Lower error is better. To count, the model must beat all three simple guesses.</Body>
             {m.evaluation.map((e) => (
               <View key={e.target} style={{ gap: 2, paddingVertical: space.xs }}>
                 <Row>
-                  <Text style={[type.callout, { color: colors.text, fontFamily: fonts.semibold }]}>{e.target}</Text>
-                  <Text style={[type.caption, { color: e.beatsBaselines ? '#5C8666' : colors.textSecondary }]}>{e.beatsBaselines ? 'beats both guesses' : 'no better than a guess yet'}</Text>
+                  <Text style={[type.callout, { color: colors.text, fontFamily: fonts.semibold }]}>{STATE_LABEL[e.target]}</Text>
+                  <Text style={[type.caption, { color: e.beatsBaselines ? '#5C8666' : colors.textSecondary }]}>{e.beatsBaselines ? 'beats all three' : 'not better than a simple guess yet'}</Text>
                 </Row>
                 {(
                   [
                     ['Your model', e.maeModel, '#5C8666'],
                     ['Your average', e.maeMean, '#8A8478'],
                     ['Same as yesterday', e.maePersistence, '#8A8478'],
+                    ['Last 7 days', e.maeMovingAverage, '#8A8478'],
                   ] as const
                 ).map(([name, v, c]) => (
                   <Row key={name}>
                     <Text style={[type.caption, { color: colors.textSecondary, width: 120 }]}>{name}</Text>
                     <View style={{ flex: 1 }}>
-                      <IntervalBar value={v} min={0} max={1.2} color={c} />
+                      <IntervalBar value={v} min={0} max={1.4} color={c} />
                     </View>
                     <Text style={[type.caption, { color: colors.text, width: 36, textAlign: 'right' }]}>{v}</Text>
                   </Row>
@@ -55,7 +56,7 @@ export default function ModelCard() {
           </Card>
           {STATES.filter((s) => m.fits[s]).map((s) => (
             <Card key={s}>
-              <Label>{`What goes with ${s}`}</Label>
+              <Label>{`What goes with ${STATE_LABEL[s].toLowerCase()}`}</Label>
               {m.coefficients
                 .filter((c) => c.target === s)
                 .sort((a, b) => Math.abs(b.estimate) - Math.abs(a.estimate))

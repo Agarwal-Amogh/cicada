@@ -70,6 +70,22 @@ export function ridge(X: number[][], y: number[], lambda: number): number[] {
   return solve(XtX, Xty);
 }
 
+/** Weighted ridge: minimises sum w_i (y_i - c - x_i b)^2 + lambda |b|^2. Returns [c, ...b]. */
+export function wridge(X: number[][], y: number[], w: number[], lambda: number): number[] {
+  const p = (X[0]?.length ?? 0) + 1;
+  const A = Array.from({ length: p }, () => new Array<number>(p).fill(0));
+  const v = new Array<number>(p).fill(0);
+  for (let i = 0; i < y.length; i++) {
+    const row = [1, ...X[i]];
+    for (let a = 0; a < p; a++) {
+      v[a] += w[i] * row[a] * y[i];
+      for (let b = 0; b < p; b++) A[a][b] += w[i] * row[a] * row[b];
+    }
+  }
+  for (let a = 1; a < p; a++) A[a][a] += lambda;
+  return solve(A, v);
+}
+
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 export const sd = (xs: number[]) => {
   if (xs.length < 2) return NaN;
