@@ -6,6 +6,7 @@ import type { HabitMonthRow } from '@/habits/habitMonth';
 import { space, type, useColors } from '@/theme/tokens';
 
 const GAP = 2;
+const LABEL_W = 22;
 
 type Props = {
   rows: HabitMonthRow[];
@@ -25,12 +26,18 @@ export function HabitGrid({ rows, onToggle }: Props) {
   return (
     <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={styles.wrap}>
       {cell > 0 && rows.length > 0 && (
+        // Day numbers float centred over their cell, so two digits never wrap.
         <View style={styles.numbers}>
-          {rows[0].cells.map((c) => {
+          {rows[0].cells.map((c, i) => {
             const d = dayOfMonth(c.day);
+            if (d !== 1 && d % 5 !== 0) return null;
             return (
-              <Text key={c.day} style={[styles.num, { width: cell, color: colors.textSecondary }]}>
-                {d === 1 || d % 5 === 0 ? String(d) : ''}
+              <Text
+                key={c.day}
+                numberOfLines={1}
+                allowFontScaling={false}
+                style={[styles.num, { left: i * (cell + GAP) + cell / 2 - LABEL_W / 2, color: colors.textSecondary }]}>
+                {d}
               </Text>
             );
           })}
@@ -54,7 +61,8 @@ export function HabitGrid({ rows, onToggle }: Props) {
                 const box = (
                   <View
                     style={[
-                      { width: cell, height: cell + 4, borderRadius: Math.min(4, cell / 2) },
+                      // Tall, narrow cells, like the boxes on a paper tracker.
+                      { width: cell, height: Math.max(cell * 2.4, 18), borderRadius: Math.min(3, cell / 2) },
                       c.state === 'done' && { backgroundColor: colors.accent },
                       c.state === 'missed' && { borderWidth: 1, borderColor: colors.line },
                       (c.state === 'untracked' || c.state === 'future') && { backgroundColor: colors.elevated, opacity: 0.35 },
@@ -85,8 +93,8 @@ export function HabitGrid({ rows, onToggle }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
-  numbers: { flexDirection: 'row', gap: GAP },
-  num: { fontSize: 9, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  numbers: { height: 13 },
+  num: { position: 'absolute', width: LABEL_W, fontSize: 10, textAlign: 'center', fontVariant: ['tabular-nums'] },
   habit: { gap: space.xs },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   count: { fontVariant: ['tabular-nums'] },
