@@ -72,9 +72,11 @@ export function RevealView({
   const ctx = useContext(ArrivalContext);
   const reduced = useReducedMotion();
   const [step] = useState(() => index ?? ctx?.next() ?? 0);
-  const t = useSharedValue(reduced ? 1 : 0);
   const cfg = reveal[variant];
-  const delay = cfg.delay + Math.min(step, cfg.maxSteps) * cfg.stagger;
+  // Past the last step a piece is below the fold: it just shows (Motion: `reveal`).
+  const still = reduced || step > cfg.maxSteps;
+  const t = useSharedValue(still ? 1 : 0);
+  const delay = cfg.delay + step * cfg.stagger;
 
   const play = () => {
     'worklet';
@@ -86,13 +88,13 @@ export function RevealView({
   useAnimatedReaction(
     () => (ctx ? ctx.arrival.get() : -1),
     (now, before) => {
-      if (reduced || now === -1) return;
+      if (still || now === -1) return;
       if (before === null ? now > 0 : now !== before) play();
     },
   );
   // Off any page (a screen of the stack): play once on mount.
   useEffect(() => {
-    if (!ctx && !reduced) {
+    if (!ctx && !still) {
       t.set(withDelay(delay, withTiming(1, { duration: cfg.duration, easing: curves.out })));
     }
     // Mount only.
@@ -100,6 +102,7 @@ export function RevealView({
   }, []);
 
   const anim = useAnimatedStyle(() => {
+    if (still) return {};
     const v = t.get();
     if (variant === 'dot') return { opacity: v, transform: [{ scale: reveal.dot.scale + (1 - reveal.dot.scale) * v }] };
     if (variant === 'bar') return { opacity: v, transform: [{ scaleX: reveal.bar.scale + (1 - reveal.bar.scale) * v }] };

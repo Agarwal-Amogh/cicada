@@ -17,8 +17,9 @@ import { RevealView } from '@/components/reveal/Reveal';
 import { orbit } from '@/theme/motionCurves';
 import { fonts, useColors } from '@/theme/tokens';
 
-const HEIGHT = 300;
-const AVATAR = 76;
+const HEIGHT = 340;
+// Room for the 96 pt portrait at the centre.
+const AVATAR = 104;
 
 type Feeling = { emotion: string; share: number };
 
@@ -66,8 +67,8 @@ export function PortraitOrbits({
 
   const cx = width / 2;
   const cy = HEIGHT / 2;
-  const inner = { rx: Math.min(92, width * 0.24), ry: 74 };
-  const outer = { rx: Math.min(150, width * 0.38), ry: 126 };
+  const inner = { rx: Math.min(108, width * 0.28), ry: 96 };
+  const outer = { rx: Math.min(158, width * 0.41), ry: 138 };
   const top = feelings.slice(0, 6);
 
   return (
@@ -103,7 +104,8 @@ export function PortraitOrbits({
 }
 
 function size(share: number) {
-  return 18 + Math.sqrt(share) * 26;
+  // The biggest feeling stays well under the portrait's size.
+  return 16 + Math.sqrt(share) * 22;
 }
 
 function Floating({
@@ -147,10 +149,10 @@ function Bubble({ feeling, showShare }: { feeling: Feeling; showShare: boolean }
         styles.bubble,
         { width: r * 2, height: r * 2, borderRadius: r, left: -r, top: -r, backgroundColor: feelingColor(feeling.emotion) },
       ]}>
-      <Text style={[styles.label, { fontSize: r > 30 ? 12 : 10.5 }]} numberOfLines={1}>
+      <Text style={[styles.label, { fontSize: r > 27 ? 11.5 : 10 }]} numberOfLines={1}>
         {cap(feeling.emotion)}
       </Text>
-      {showShare && <Text style={[styles.share, { fontSize: r > 30 ? 12 : 10.5 }]}>{Math.round(feeling.share * 100)}%</Text>}
+      {showShare && <Text style={[styles.share, { fontSize: r > 27 ? 11.5 : 10 }]}>{Math.round(feeling.share * 100)}%</Text>}
     </View>
   );
 }

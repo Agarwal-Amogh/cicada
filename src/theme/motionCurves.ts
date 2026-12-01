@@ -61,13 +61,16 @@ export const pageRubberBand = 0.25;
 // A page or section arriving builds itself, one piece after another (Board:
 // the founder's "kept" video): blocks rise and settle in, dots pop in, bar
 // segments grow from the left. `delay` is before the first piece, `stagger`
-// between pieces, and pieces past `maxSteps` come in with the last step so a
-// long list never keeps the eye waiting.
+// between pieces. Pieces past `maxSteps` are below the fold, so they simply
+// show, which keeps a long Journal light to switch to. A page you come back
+// to within `replayAfter` ms (quick back and forth on the dock) shows as you
+// left it instead of building again.
 export const reveal = {
   block: { duration: 460, delay: 0, stagger: 55, maxSteps: 8, rise: 16, scale: 0.96 },
   dot: { duration: 380, delay: 160, stagger: 70, maxSteps: 7, scale: 0.4 },
   bar: { duration: 600, delay: 220, stagger: 60, maxSteps: 5, scale: 0.2 },
 } as const;
+export const revealReplayAfter = 1000;
 
 // The opening screen after the native splash (Decision 0015): the mark sits
 // where the splash left it, lifts by `lift` as the name and tagline rise in

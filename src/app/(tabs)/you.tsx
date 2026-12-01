@@ -47,6 +47,8 @@ import {
 } from "@/theme/tokens";
 
 const NAME_KEY = "name";
+/** Your portrait at the centre of the orbits. */
+const AVATAR = 96;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 type Tab = "overview" | "patterns" | "people" | "growth";
 const SECTIONS: Section<Tab>[] = [
@@ -452,22 +454,22 @@ const styles = StyleSheet.create({
   profileText: { alignItems: "center", gap: space.xs },
   center: { textAlign: "center" },
   sectionTitle: { fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
+  // A round portrait, clearly bigger than the feelings orbiting it (Board 6).
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.lg,
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: space.sm,
   },
-  initial: { fontFamily: fonts.bold, fontSize: 26 },
+  initial: { fontFamily: fonts.bold, fontSize: 38 },
   badge: {
     position: "absolute",
-    right: -3,
-    bottom: -3,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    right: 6,
+    bottom: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 3,
   },
   name: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },

@@ -1,6 +1,6 @@
 import { type Href, router, usePathname } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
-import { type ReactNode, useEffect, useState } from 'react';
+import { memo, type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -20,7 +20,7 @@ import { PlusFace, WriteButton } from '@/components/journal/WriteButton';
 import { appOpened } from '@/components/Opening';
 import { PressableScale } from '@/components/PressableScale';
 import { RevealPage } from '@/components/reveal/Reveal';
-import { pageRubberBand, reduceFade, springs } from '@/theme/motionCurves';
+import { pageRubberBand, reduceFade, revealReplayAfter, springs } from '@/theme/motionCurves';
 import { useReduceMotion } from '@/theme/useReduceMotion';
 import { fonts, radius, useColors } from '@/theme/tokens';
 
@@ -123,7 +123,7 @@ export function AppTabs() {
                 focused={isFocused}
                 progress={progress}
                 width={width}>
-                {descriptor.render()}
+                <PageBody descriptor={descriptor} />
               </Page>
             )}
           />
@@ -172,6 +172,17 @@ export function DockFace() {
   );
 }
 
+// A page's screen, rendered once per route. A tab change re-renders the
+// navigator, but not the screens: each updates from its own data and
+// context, so switching tabs never rebuilds the pages you aren't on.
+type Descriptor = Parameters<NonNullable<Parameters<typeof TabSlot>[0]['renderFn']>>[0];
+const PageBody = memo(
+  function PageBody({ descriptor }: { descriptor: Descriptor }) {
+    return descriptor.render();
+  },
+  (a, b) => a.descriptor.route.key === b.descriptor.route.key,
+);
+
 // One page, placed beside the other and moved by the shared progress. Both
 // stay mounted so a swipe always has the next page to show.
 function Page({
@@ -192,11 +203,15 @@ function Page({
   // (RevealPage): the count goes up on the UI thread, and as React state for
   // the few JS-side animations.
   const arrival = useSharedValue(0);
+  const leftAt = useSharedValue(0);
   const [count, setCount] = useState(0);
   useAnimatedReaction(
     // The first page waits for the opening screen to start fading.
     () => appOpened.get() === 1 && Math.abs(index - progress.get()) < 0.999,
     (seen, was) => {
+      if (!seen && was) leftAt.set(Date.now());
+      // Quick back and forth on the dock: show the page as it was.
+      if (seen && !was && arrival.get() > 0 && Date.now() - leftAt.get() < revealReplayAfter) return;
       if (seen && !was) {
         const n = arrival.get() + 1;
         arrival.set(n);

@@ -61,19 +61,30 @@ export function SectionFan<T extends string>({
     return () => releaseRightEdge();
   }, [active, centerY]);
 
-  const show = (to: number) => {
+  const choose = (i: number) => {
+    setPinned(false);
+    const s = sections[i];
+    if (s && s.id !== value) onChange(s.id);
+  };
+  // Opens or closes the fan. `then` (a section's index) is picked only once
+  // the fan has fully closed, so building the new section never competes
+  // with the fan's last frames.
+  const show = (to: number, then?: number) => {
     'worklet';
-    open.set(reduced ? withTiming(to, to ? reduceFade.in : reduceFade.out) : withSpring(to, to ? fan.open : fan.close));
+    const done = (finished?: boolean) => {
+      'worklet';
+      if (finished && then !== undefined) scheduleOnRN(choose, then);
+    };
+    open.set(
+      reduced
+        ? withTiming(to, to ? reduceFade.in : reduceFade.out, done)
+        : withSpring(to, to ? fan.open : fan.close, done),
+    );
   };
   const pickAt = (i: number) => {
     'worklet';
     const n = sections.length - 1;
     return Math.min(n, Math.max(0, Math.round(i)));
-  };
-  const choose = (i: number) => {
-    setPinned(false);
-    const s = sections[i];
-    if (s && s.id !== value) onChange(s.id);
   };
   const close = () => {
     setPinned(false);
@@ -105,8 +116,7 @@ export function SectionFan<T extends string>({
     },
     onDeactivate: (e) => {
       'worklet';
-      show(0);
-      if (!e.canceled) scheduleOnRN(choose, hover.get());
+      show(0, e.canceled ? undefined : hover.get());
     },
   });
   const tap = useTapGesture({
@@ -134,8 +144,8 @@ export function SectionFan<T extends string>({
           hover={hover}
           pinned={pinned}
           onPress={() => {
-            show(0);
-            choose(i);
+            setPinned(false);
+            show(0, i);
           }}
         />
       ))}
@@ -194,11 +204,11 @@ function Pill<T extends string>({
       importantForAccessibility={pinned ? 'auto' : 'no-hide-descendants'}
       accessibilityElementsHidden={!pinned}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={section.label}>
-        <View style={[styles.pill, { backgroundColor: colors.surface, shadowColor: colors.shadow }]}>
+        <View style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <Icon name={section.icon} size={16} color={colors.textSecondary} />
           <Text style={[styles.label, { color: colors.textSecondary }]}>{section.label}</Text>
         </View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: colors.dock }, lit]}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: colors.dock, borderColor: colors.dock }, lit]}>
           <Icon name={section.icon} size={16} color={colors.onDock} />
           <Text style={[styles.label, { color: colors.onDock }]}>{section.label}</Text>
         </Animated.View>
@@ -218,10 +228,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
-    elevation: 6,
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
+    // Flat, with a hairline edge: an Android shadow is drawn apart from the
+    // pill and lingers while it fades (Motion rule 17).
+    borderWidth: StyleSheet.hairlineWidth,
   },
   label: { fontFamily: fonts.semibold, fontSize: 14 },
 });
