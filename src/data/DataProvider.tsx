@@ -7,7 +7,7 @@ import { backfillTags } from '@/insights/tagger/runTagger';
 
 import { phoneSignalSource } from './phone/phoneSource';
 import { seedHabitsIfMissing, seedIfEmpty } from './seed/seedStore';
-import { openSqliteStore } from './sqliteStore';
+import { eraseAllData, openSqliteStore } from './sqliteStore';
 import { type JournalStore, syncSignals } from './store';
 
 /** What Cicada is showing: the sample month, or the user's own journal and phone data. */
@@ -27,6 +27,11 @@ type Data = {
   syncPhone: () => Promise<void>;
   /** Clears everything and switches mode. */
   switchMode: (mode: DataMode) => Promise<void>;
+  /**
+   * Erases everything for good: the database, its tags and insights, and its encryption key
+   * (see eraseAllData). Cicada then starts an empty journal of the user's own.
+   */
+  eraseEverything: () => Promise<void>;
 };
 
 const DataContext = createContext<Data>({
@@ -37,6 +42,7 @@ const DataContext = createContext<Data>({
   changed: () => {},
   syncPhone: async () => {},
   switchMode: async () => {},
+  eraseEverything: async () => {},
 });
 
 /** Opens the encrypted store once; fills it with the sample month, or syncs the phone. */
@@ -99,8 +105,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [store, sync, changed],
   );
 
+  const eraseEverything = useCallback(async () => {
+    setStore(null);
+    await eraseAllData();
+    const fresh = await openSqliteStore();
+    // Own journal, so the sample month isn't added back into the fresh database.
+    await fresh.setMeta(MODE, 'mine');
+    setMode('mine');
+    setStore(fresh);
+    changed();
+  }, [changed]);
+
   return (
-    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode }}>
+    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode, eraseEverything }}>
       {children}
     </DataContext.Provider>
   );
