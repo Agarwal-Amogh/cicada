@@ -63,7 +63,8 @@
             "minSdkVersion": 26
           }
         }
-      ]
+      ],
+      "llama.rn"
     ],
     "experiments": {
       "typedRoutes": true,
