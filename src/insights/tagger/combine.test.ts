@@ -5,6 +5,14 @@ import { combine, FIELD_SOURCE } from './combine';
 const rules = { name: 'rules', fields: { mood: -1, energy: 0, emotions: ['tired'], triggers: [], people: ['Arjun'] } };
 const model = { name: 'gemma-3-1b', fields: { mood: -2, emotions: ['exhausted'] } };
 
+describe('FIELD_SOURCE', () => {
+  it('lets Gemma win mood, energy and emotions, and rules win triggers and people (dev-set scores)', () => {
+    expect(FIELD_SOURCE).toEqual({
+      mood: 'gemma-3-1b', energy: 'gemma-3-1b', emotions: 'gemma-3-1b', triggers: 'rules', people: 'rules',
+    });
+  });
+});
+
 describe('combine', () => {
   it('uses the preferred source per field and falls back to the other', () => {
     const src = { ...FIELD_SOURCE, mood: 'gemma-3-1b', emotions: 'gemma-3-1b' };
