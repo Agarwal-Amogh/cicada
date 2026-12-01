@@ -47,6 +47,12 @@ export const morph = {
   close: { duration: 440, dampingRatio: 1 },
 } as const;
 
+// The last stretch of a morph shrinking home, as a fraction of the way open.
+// From `fade` down the shape fades into the real card or + under it, and at
+// `release` the screen lets go, without waiting out the spring's slow tail,
+// so the card's words and the + show the moment the shape lands.
+export const morphLanding = { fade: 0.15, release: 0.02 } as const;
+
 // A swipe between Journal and You that runs past either end gives way to the
 // finger at this fraction, so the edge is felt rather than hit.
 export const pageRubberBand = 0.25;

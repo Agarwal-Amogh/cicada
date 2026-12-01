@@ -1,10 +1,11 @@
 import { usePreventRemove } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
   interpolateColor,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -14,7 +15,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { type MorphOrigin, takeMorphOrigin } from '@/components/morph/origin';
-import { morph, reduceFade } from '@/theme/motionCurves';
+import { morph, morphLanding, reduceFade } from '@/theme/motionCurves';
 
 // A screen that grows out of what was tapped and shrinks back into it
 // (Motion: `morph`). The + grows as a circle until it covers the screen; a
@@ -45,6 +46,15 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
   );
   const p = useSharedValue(0);
   const [leaving, setLeaving] = useState(false);
+  // Set while shrinking home, on the UI thread.
+  const closing = useSharedValue(false);
+  const repeatRef = useRef<(() => void) | null>(null);
+  // Lets the screen go, once: from the landing below, or the spring's end.
+  const release = () => {
+    const repeat = repeatRef.current;
+    repeatRef.current = null;
+    repeat?.();
+  };
 
   useEffect(() => {
     p.set(reduced ? withTiming(1, reduceFade.in) : withSpring(1, morph.open));
@@ -52,14 +62,25 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
 
   // Any way of leaving is held until the shape has shrunk back, then repeated.
   usePreventRemove(!leaving, ({ repeat }) => {
+    repeatRef.current = repeat;
     setLeaving(true);
     Keyboard.dismiss();
+    closing.set(true);
     const done = () => {
       'worklet';
-      scheduleOnRN(repeat);
+      scheduleOnRN(release);
     };
     p.set(reduced ? withTiming(0, reduceFade.out, done) : withSpring(0, morph.close, done));
   });
+
+  // The shape has landed on the card or the +: let the screen go now rather
+  // than after the spring's last, invisible creep.
+  useAnimatedReaction(
+    () => closing.get() && p.get() <= morphLanding.release,
+    (landed, was) => {
+      if (landed && !was) scheduleOnRN(release);
+    },
+  );
 
   // The circle: a disc big enough to cover the screen from the +'s centre,
   // scaled down to the + at the start. Uniform scale keeps it round.
@@ -73,14 +94,21 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
     const v = p.get();
     const backgroundColor = interpolateColor(v, [0, 0.5], [origin.color, color]);
     if (reduced) return { backgroundColor: color, opacity: v };
+    // Shrinking home, the shape fades into the real card or + beneath it as
+    // it lands, so their words and the + are there the moment it arrives.
+    const opacity = closing.get()
+      ? interpolate(v, [morphLanding.release, morphLanding.fade], [0, 1], Extrapolation.CLAMP)
+      : 1;
     if (origin.shape === 'circle') {
       return {
         backgroundColor,
+        opacity,
         transform: [{ scale: interpolate(v, [0, 1], [startScale, 1]) }],
       };
     }
     return {
       backgroundColor,
+      opacity,
       left: interpolate(v, [0, 1], [origin.x, 0]),
       top: interpolate(v, [0, 1], [origin.y, 0]),
       width: interpolate(v, [0, 1], [origin.width, W]),
