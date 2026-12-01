@@ -74,7 +74,7 @@ A pattern is shown only if all of these hold:
 
 ---
 
-## Status (round 1)
+## Status
 
 Honest about what runs today:
 
@@ -86,8 +86,9 @@ Honest about what runs today:
 | You screen: mood grid, pattern charts | ✅ Built |
 | Weekly letter and flashcards | ✅ Built |
 | Sample month (35 days, clearly marked) so the demo shows real patterns | ✅ Built |
-| On-device tagger (small LLM via `llama.rn`) | 🔜 Next. Sample entries come pre-tagged. |
-| Health Connect and screen-time readers | 🔜 Next. Sample signals stand in, behind the same interface. |
+| Health Connect and screen-time readers, "Your data" screen, sample/own-journal switch | ✅ Built; being checked on a real phone |
+| On-device tagger (small LLM via `llama.rn`) | 🔜 Next. Sample entries come pre-tagged; the one-tap mood already feeds patterns. |
+| Habit tracker (habits become signals for patterns) | 🔜 Next |
 | "Not true for me" teaching the finder | Saved, not used yet |
 | Timely nudges, app lock, export and delete | Planned |
 
@@ -107,7 +108,7 @@ On first launch Cicada fills itself with a sample month (a made-up student's jou
 
 **Checks**
 ```bash
-npm test             # 44 unit tests: sample data, pattern finder, letter, grid, charts
+npm test             # 54 unit tests: sample data, phone data, pattern finder, letter, grid, charts
 npm run typecheck
 npm run lint
 ```
@@ -129,4 +130,4 @@ src/
 ## Stack
 Expo SDK 58, React Native, TypeScript, Expo Router, Reanimated, react-native-svg, expo-sqlite with SQLCipher, expo-secure-store, Jest.
 
-Code comments mention design decisions by number (e.g. "Decision 0009"). Those live in the team's design notes.
+Working on Cicada? Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Code comments mention design decisions by number (e.g. "Decision 0009"); CONTRIBUTING sums up the ones that matter.

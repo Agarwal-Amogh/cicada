@@ -1,0 +1,87 @@
+# Working on Cicada
+
+For Amogh and Shashwat (and the Claude sessions each of us works with). Read this before your first change.
+
+## How we work together
+
+- **This repo is the source of truth.** Clone it; don't copy code in from anywhere else.
+- **Never push straight to `main`, and never force-push `main`.**
+- One branch per piece of work, named after it: `feat/habit-tracker`, `feat/ai-tagger`, `fix/mood-sheet-keyboard`.
+- Small commits with clear messages. Push your branch often, so the other person can see progress.
+- Open a pull request into `main` when a piece works on a phone. The other person reviews it (a quick look is fine during the hackathon), then merge with **Squash and merge**.
+- Before starting each session: `git switch main && git pull`, then `git switch -c feat/<thing>` (or `git rebase main` on your existing branch).
+- **Don't both edit the same files at once.** Say in the team chat which files you're about to touch. Shared files most likely to clash: `src/app/_layout.tsx`, `src/data/store.ts`, `src/data/sqliteStore.ts`, `src/domain/types.ts`, `src/insights/dailyRows.ts`, `app.json`, `package.json`. When you need one of these, keep the change small and merge it quickly.
+- Adding a dependency or changing `app.json` means everyone has to rebuild the native app. Say so in the pull request.
+
+## Who's on what (24-hour build)
+
+| Piece | Owner | Main files |
+|---|---|---|
+| On-device AI tagger (Gemma 3 1B via `llama.rn`, with a rule-based fallback) | Amogh | `src/insights/tagger/` (new), `src/data/` |
+| Habit tracker (pick daily habits, tick them, a monthly grid; habits become pattern signals) | Shashwat | `src/habits/` or `src/components/habits/` (new), a habits table |
+| Checking real phone data (Health Connect + screen time) on a phone | Amogh | `src/data/phone/`, `src/app/sources.tsx` |
+
+This is the suggested split. Change this table in a pull request when plans change.
+
+## Setup
+
+Android only for now. You need Node 20+, JDK 17 and the Android SDK. Cicada uses native modules, so it runs as a **development build**, not in Expo Go.
+
+```bash
+npm install
+npx expo run:android        # builds and installs on a connected phone
+npm start                   # dev server on port 8083
+```
+
+Gotchas we already hit:
+- **`npx expo install <pkg>` fails with `EALLOWSCRIPTS` on npm 11.** It still writes the right version into `package.json`, so run a plain `npm install` straight after.
+- **Windows: the native build fails with `ninja: error: mkdir(...): No such file or directory`.** The Android SDK's CMake 3.22 ships ninja 1.10, which ignores Windows long paths. Put ninja 1.12 or newer (from github.com/ninja-build/ninja/releases) in place of `Android/Sdk/cmake/3.22.1/bin/ninja.exe` (keep a backup), and make sure Windows long paths are enabled.
+- **After `npx expo prebuild --clean`, restart the dev server.** And never run two Gradle builds at once.
+- On a physical phone over USB: `adb reverse tcp:8083 tcp:8083` and `adb reverse tcp:8081 tcp:8083`.
+
+## Checks before every pull request
+
+```bash
+npm test            # Jest (54 tests today); add tests for any new logic
+npm run typecheck
+npm run lint
+```
+
+And look at the change on a real phone, in dark mode at least.
+
+## Design rules (please keep these)
+
+1. **Insights, not a therapist.** Cicada never chats and never asks questions on its own. The only thing it asks is the optional one-tap mood on save. Writing ideas appear only when the user taps ✦ Ideas.
+2. **Calm by default.** The journal is the app. Insights are rare (at most one note on the Journal screen). Depth only on tap. New features must not add weight to the Journal screen; put them under You or behind a tap.
+3. **Receipts for everything.** Every insight comes from the pattern finder (`src/insights/patterns.ts`) and carries the days behind it. A pattern only speaks with enough days on both sides, a clear mood gap, and holding most of the time. The AI never invents an insight: it only tags entries and words things.
+4. **Patterns, never diagnoses. Never blame a person.** People only appear in good patterns.
+5. **Private.** No network calls with user data. Everything stays on the phone, in the encrypted SQLite store. Cloud features (AWS backup, ElevenLabs voice) are opt-in only and off by default.
+6. **Every chart answers something.** No charts just for show.
+7. **Design tokens only.** Colours, type, spacing and radii come from `src/theme/tokens.ts`; never a raw colour or size in a screen. One accent colour (sage), used only on +, ✓, ✦, insights and charts. Dark and light mode both.
+8. **One motion system.** Every animation takes its curve or spring from `src/theme/motionCurves.ts`, never raw numbers in a screen. The rules:
+   - never ease in on UI; ease out to enter, ease in-out to move across the screen;
+   - exits are about two-thirds the length of entrances, never under 200 ms;
+   - springs settle with no bounce;
+   - animate transform and opacity only;
+   - every press uses `PressableScale`;
+   - every animation has a reduce-motion path (`useReduceMotion`);
+   - Android Back closes the top sheet or card first.
+9. **Apple's own apps are the reference** for layout, type and motion (Apple Journal especially).
+
+## Where things are
+
+```
+src/app/          screens (Expo Router): (tabs)/index = Journal, (tabs)/you, write, report, sources
+src/components/   journal/, write/, you/, report/, plus PressableScale and AppTabs
+src/data/         store interface, encrypted SQLite store, sample month, phone/ (Health Connect + usage stats)
+src/domain/       types (Entry, Tags, DaySignals), dates, journal sections
+src/insights/     daily rows, pattern finder, week note, weekly letter, writing ideas, chart data
+src/theme/        tokens, motion curves, reduce motion
+modules/cicada-usage/   our Kotlin module for screen time and the sleep estimate
+```
+
+New data (like habits) fits in as **a new column in the daily rows** (`src/insights/dailyRows.ts`). The pattern finder then compares mood on days with and without it, using the same rules as everything else.
+
+## Sample data
+
+On first launch, Cicada fills itself with a made-up 35-day month so the patterns have something to show. The "Your data" screen (You → Your data) switches between that and your own journal. To reset on a debug build: `adb shell run-as com.cicada.journal rm -f files/SQLite/cicada.db*`.
