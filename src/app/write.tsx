@@ -10,6 +10,7 @@ import { IdeasCard } from '@/components/write/IdeasCard';
 import { MoodSheet } from '@/components/write/MoodSheet';
 import { useData, useDays, useEntries } from '@/data/DataProvider';
 import { dayKey } from '@/domain/dates';
+import { tagAndSave } from '@/insights/tagger/runTagger';
 import { writingIdeas } from '@/insights/writingIdeas';
 import { fonts, radius, space, type, useColors } from '@/theme/tokens';
 
@@ -42,16 +43,19 @@ export default function WriteScreen() {
       saving.current = true;
       if (store && body.trim()) {
         const now = Date.now();
-        await store.addEntry({
+        const entry = {
           id: Crypto.randomUUID(),
           createdAt: now,
           day: dayKey(new Date(now)),
           title: title.trim() || null,
           body: body.trim(),
           mood,
-          source: 'user',
-        });
+          source: 'user' as const,
+        };
+        await store.addEntry(entry);
         changed();
+        // Tag in the background; the screen closes straight away. Backfill retries if this is cut short.
+        tagAndSave(store, entry).then(changed, () => {});
       }
       router.back();
     },

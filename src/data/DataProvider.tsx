@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 import { addDays, dayKey } from '@/domain/dates';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 import type { HabitInput } from '@/insights/dailyRows';
+import { backfillTags } from '@/insights/tagger/runTagger';
 
 import { phoneSignalSource } from './phone/phoneSource';
 import { seedHabitsIfMissing, seedIfEmpty } from './seed/seedStore';
@@ -64,6 +65,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (!live) return;
         setMode(m);
         setStore(s);
+        // Tag any of the user's entries that were saved but never tagged.
+        backfillTags(s).then((n) => n > 0 && live && changed(), () => {});
         if (m === 'mine') {
           await sync(s).catch(() => {});
           if (live) changed();
