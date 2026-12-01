@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { findPhrases, normalise } from './text';
 
 describe('normalise', () => {

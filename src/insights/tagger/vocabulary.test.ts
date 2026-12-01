@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { plan } from '@/data/seed/plan';
 import { EMOTIONS, EMOTION_WORDS, TRIGGERS, TRIGGER_WORDS, toEmotion, toTrigger } from './vocabulary';
 

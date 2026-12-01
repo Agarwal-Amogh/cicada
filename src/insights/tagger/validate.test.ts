@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { validateFields } from './validate';
 
 const text = 'Lunch with Meera, then exam stress.';
