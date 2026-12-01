@@ -73,15 +73,6 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
     p.set(reduced ? withTiming(0, reduceFade.out, done) : withSpring(0, morph.close, done));
   });
 
-  // The shape has landed on the card or the +: let the screen go now rather
-  // than after the spring's last, invisible creep.
-  useAnimatedReaction(
-    () => closing.get() && p.get() <= morphLanding.release,
-    (landed, was) => {
-      if (landed && !was) scheduleOnRN(release);
-    },
-  );
-
   // The circle: a disc big enough to cover the screen from the +'s centre,
   // scaled down to the + at the start. Uniform scale keeps it round.
   const cx = origin.x + origin.width / 2;
@@ -89,6 +80,21 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
   const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
   const disc = reach * 2;
   const startScale = origin.width / disc;
+
+  // The shape has landed when it is within half a pixel of the card or the +:
+  // let the screen go then, not after the spring's last, invisible creep.
+  // Measured in pixels, since 2% of a screen-sized move is still a visible jump.
+  const span =
+    origin.shape === 'circle'
+      ? disc - origin.width
+      : Math.max(W - origin.width, H - origin.height, origin.x, origin.y);
+  const landedAt = morphLanding.releasePx / Math.max(1, span);
+  useAnimatedReaction(
+    () => closing.get() && p.get() <= landedAt,
+    (landed, was) => {
+      if (landed && !was) scheduleOnRN(release);
+    },
+  );
 
   const shell = useAnimatedStyle(() => {
     const v = p.get();

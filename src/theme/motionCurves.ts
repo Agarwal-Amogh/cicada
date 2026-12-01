@@ -49,9 +49,10 @@ export const morph = {
 
 // Stages of a morph, as a fraction of the way open. The tapped thing's face
 // (a card's words, the + mark) rides on the shape below `face`, so the shape
-// grows out of the thing and lands as it. At `release` on the way home the
-// screen lets go, without waiting out the spring's slow tail.
-export const morphLanding = { face: 0.3, release: 0.02 } as const;
+// grows out of the thing and lands as it. On the way home the screen lets go
+// once the shape is within `releasePx` of the thing's own size and place:
+// any sooner and the thing snaps into shape in the last frame.
+export const morphLanding = { face: 0.3, releasePx: 0.5 } as const;
 
 // A swipe between Journal and You that runs past either end gives way to the
 // finger at this fraction, so the edge is felt rather than hit.
