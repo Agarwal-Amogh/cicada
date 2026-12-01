@@ -218,6 +218,23 @@ export default function YouScreen() {
           Getting to know yourself, slowly.
         </Text>
 
+        <PressableScale
+          onPress={() => router.push("/self-lab" as Href)}
+          accessibilityRole="button"
+          accessibilityLabel="Open the Self Lab"
+          style={[styles.lab, { backgroundColor: colors.accent }]}
+        >
+          <Text style={[type.label, { color: colors.onAccent, opacity: 0.8 }]}>
+            SELF LAB
+          </Text>
+          <Text style={[look.bigTitle, { color: colors.onAccent }]}>
+            A model of you.
+          </Text>
+          <Text style={[type.callout, { color: colors.onAccent, opacity: 0.85 }]}>
+            Your three systems, your best hours, the loops you get stuck in, and a plan for tomorrow built backwards from the day you want.
+          </Text>
+        </PressableScale>
+
         <View
           style={[styles.tabs, { backgroundColor: colors.dock }]}
           accessibilityRole="tablist"
@@ -723,6 +740,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: -space.sm,
     marginBottom: space.xs,
+  },
+  lab: {
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.xs + 2,
+    marginBottom: space.sm,
   },
   tabs: {
     flexDirection: "row",

@@ -19,6 +19,23 @@ code can run on the phone or in a server function.
 - Phone, dev build: open `cicada://dev-lab` and tap **Load 60 synthetic days**. It replaces the journal with 60 made-up entries, tags them, and prints the engine's report.
 - Tests: `npx jest src/selflab` prints planted vs fitted coefficients and held-out errors.
 
+## Screens (built, in `src/app/self-lab/`)
+
+The way in is the **Self Lab** card on the You tab, or the link `cicada://self-lab`. Screens:
+- `index`: the brain home
+- `area/[id]`: one of the three systems
+- `design`: Design tomorrow
+- `navigator`
+- `loops`
+- `search`
+- `simulate`
+- `versions`
+- `manual`
+- `decide`
+- `model`
+
+Shared pieces are in `src/components/lab/ui.tsx`. Amogh can restyle freely; the data contract below stays the same.
+
 ## One call for everything
 
 ```ts

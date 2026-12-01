@@ -5,7 +5,7 @@ export { findLoops, type Link, type Loop, type Loops, tokenLabel } from './loops
 export { rhythm, type TaskRhythm, WINDOWS } from './rhythm';
 export { parseQuery, search, type SearchResult } from './search';
 export { label, selfLab, type SelfLab, type Statement, type Subsystem, type Version } from './selfLab';
-export { compare, simulate, type DayPlan, type Simulation, typicalPlan } from './simulate';
+export { type Band, compare, simulate, type DayPlan, type Simulation, typicalPlan } from './simulate';
 export { type Coefficient, type Evaluation, type StateModel } from './stateModel';
 export { generate, PLANTED } from './synthetic';
 export * from './types';

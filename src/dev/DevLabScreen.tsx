@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/PressableScale';
-import { useData } from '@/data/DataProvider';
+import { SYNTHETIC_META, useData } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
 import { tagAndSave } from '@/insights/tagger/runTagger';
 import { design, generate, label, search, selfLab, tokenLabel, typicalPlan, compare } from '@/selflab';
@@ -26,6 +26,7 @@ export default function DevLabScreen() {
       const syn = generate({ end: addDays(dayKey(new Date()), -1) });
       setState('Clearing the journal…');
       await switchMode('mine');
+      await store.setMeta(SYNTHETIC_META, '1');
       await store.upsertDays(syn.signals);
       for (const [i, e] of syn.entries.entries()) {
         setState(`Saving and tagging ${i + 1} of ${syn.entries.length}…`);

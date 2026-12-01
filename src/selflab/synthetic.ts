@@ -86,13 +86,17 @@ export function generate({ end, days = 60, seed = 7, shiftFrom }: { end: DayKey;
   let lateNight = 0;
   for (let i = 0; i < days; i++) {
     const day = addDays(end, i - days + 1);
-    const dow = new Date(`${day}T12:00:00`).getDay();
+    // Weekends follow a fixed calendar, not today's date, so the demo journal is
+    // the same 60 days whenever it is loaded (only the dates move).
+    const dow = new Date(`${addDays('2026-12-02', i - days + 1)}T12:00:00`).getDay();
     const weekend = dow === 0 || dow === 6;
     const shifted = shiftFrom !== undefined && i >= shiftFrom;
     // Inputs. Late nights follow low mood and stress (that is the loop), and cost sleep.
     const sleep = clamp(7.2 + (weekend ? 0.5 : 0) - 1.5 * lateNight + 0.6 * r.normal(), 4, 9.5);
     const u = r.next();
-    const workload = weekend ? (u < 0.6 ? -1 : 0) : u < 0.35 ? 1 : u < 0.55 ? -1 : 0;
+    // Days 18 to 30 are an exam-and-deadline stretch: mostly heavy days, which is where the spiral starts.
+    const crunch = i >= 18 && i <= 30;
+    const workload = weekend ? (u < (crunch ? 0.2 : 0.6) ? -1 : crunch ? 1 : 0) : u < (crunch ? 0.8 : 0.35) ? 1 : u < 0.55 ? -1 : 0;
     const exercise = r.next() < clamp(0.55 + 0.4 * prev.energy, 0.1, 0.9) ? 1 : 0;
     const social = r.next() < (weekend ? 0.7 : 0.35) ? 1 : 0;
     const input = { sleep, workload, exercise, social, lateScreen: lateNight };
@@ -150,7 +154,7 @@ export function generate({ end, days = 60, seed = 7, shiftFrom }: { end: DayKey;
       source: 'device',
     });
     // Tonight's phone use shows up on tomorrow's row (sleep belongs to the day you wake).
-    lateNight = r.next() < clamp(0.1 + 0.45 * (state.mood < -0.5 ? 1 : 0) + 0.2 * (state.stress > 0.5 ? 1 : 0), 0, 0.8) ? 1 : 0;
+    lateNight = r.next() < clamp(0.08 + 0.45 * (state.mood < -0.5 ? 1 : 0) + 0.25 * (state.energy < -0.5 ? 1 : 0) + 0.2 * (state.stress > 0.5 ? 1 : 0), 0, 0.85) ? 1 : 0;
     prev = state;
   }
   return { entries, signals, truth };

@@ -94,12 +94,13 @@ export function findLoops(days: DayFeatures[], modelVersion = 'm10'): Loops {
   for (const from of NAMES)
     for (const to of NAMES) {
       if (TOKENS[from].variable === TOKENS[to].variable) continue;
+      if (to === 'heavy_day') continue; // workload comes from outside; nothing in a journal "leads to" it
       const kinds: Link['when'][] = TOKENS[from].phase < TOKENS[to].phase ? ['same day', 'next day'] : ['next day'];
       for (const when of kinds) {
         const l = link(days, byDay, from, to, when);
         if (!l || l.support < MIN_SUPPORT || l.lift < MIN_LIFT) continue;
         // Competing explanation: does the link survive within busy days and within quieter days?
-        if (from !== 'heavy_day' && to !== 'heavy_day') {
+        if (from !== 'heavy_day') {
           const busy = link(days, byDay, from, to, when, (d) => has(d, 'heavy_day') === true);
           const quiet = link(days, byDay, from, to, when, (d) => has(d, 'heavy_day') === false);
           l.holdsAcrossWorkload = busy && quiet ? busy.lift >= 1 && quiet.lift >= 1 : null;
