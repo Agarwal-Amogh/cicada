@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '@/components/PressableScale';
 import { reduceFade, springs } from '@/theme/motionCurves';
 import { useReduceMotion } from '@/theme/useReduceMotion';
-import { fonts, radius, space, type, useColors } from '@/theme/tokens';
+import { fonts, radius, space, type, useColors, useMoodColor } from '@/theme/tokens';
 
 const MOODS = [
   { value: 1, label: 'Rough' },
@@ -29,6 +29,7 @@ type Props = {
 // dim follows how open it is.
 export function MoodSheet({ open, onPick, onClosed }: Props) {
   const colors = useColors();
+  const moodColor = useMoodColor();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const progress = useSharedValue(0);
@@ -74,7 +75,7 @@ export function MoodSheet({ open, onPick, onClosed }: Props) {
               <View
                 style={[
                   styles.dot,
-                  { backgroundColor: colors.accent, opacity: 0.25 + (m.value - 1) * 0.1875 },
+                  { backgroundColor: moodColor(m.value - 3), borderWidth: 1, borderColor: colors.moodRing },
                 ]}
               />
               <Text style={[type.caption, { color: colors.textSecondary }]}>{m.label}</Text>

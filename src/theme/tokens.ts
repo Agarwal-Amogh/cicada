@@ -1,45 +1,94 @@
 import { useColorScheme } from 'react-native';
 
 // Cicada's design tokens. Screens take colours, type, spacing and radii from
-// here, never raw values. Picked on Board 2 (vault Decision 0009): one sage
-// accent, used only on +, ✓, ✦, insights and charts.
+// here, never raw values. Colour base from vault Decision 0014: Cream
+// #EEE8DF, Beige #C4BCB0 and Deep Ocean #2C365A. Mood is one green in five
+// shades (moodColor below), darker for a better day.
 
-const dark = {
-  background: '#131215',
-  surface: '#1E1D21',
-  elevated: '#2A292E',
-  text: '#F2F1F4',
-  textSecondary: '#96949E',
-  line: '#2E2D33',
-  accent: '#93B79E',
-  onAccent: '#0F1A12',
-  accentTint: 'rgba(147, 183, 158, 0.14)',
-  scrim: 'rgba(0, 0, 0, 0.45)',
+const light = {
+  /** The cream ground. */
+  background: '#EEE8DF',
+  /** Reading and writing pages: a lighter cream. */
+  page: '#F4F0E9',
+  /** Cards: near-white cream, so each card stands off the ground. */
+  surface: '#FFFDF9',
+  /** Small boxes inside cards, quiet buttons, days not kept. */
+  elevated: '#E4DDD2',
+  text: '#1F2744',
+  textSecondary: '#645F57',
+  line: '#DDD5C9',
+  /** Deep Ocean: +, ✓, the dock, insights. */
+  accent: '#2C365A',
+  onAccent: '#EEE8DF',
+  accentTint: 'rgba(44, 54, 90, 0.07)',
+  /** The floating dock and its sliding knob. */
+  dock: '#2C365A',
+  onDock: '#EEE8DF',
+  onDockSecondary: '#A9B0C8',
+  knob: '#EEE8DF',
+  onKnob: '#2C365A',
+  /** The soft wash behind the You header. */
+  wash: '#E2D9CA',
+  wash2: '#D9DDE9',
+  /** A faint ring that keeps the palest mood dot visible. */
+  moodRing: 'rgba(31, 39, 68, 0.10)',
+  scrim: 'rgba(20, 24, 38, 0.32)',
   /** Only for actions that destroy something for good. */
-  danger: '#FF7B70',
-  onDanger: '#1A0503',
-};
-
-const light: typeof dark = {
-  background: '#F6F6F8',
-  surface: '#FFFFFF',
-  elevated: '#ECECF0',
-  text: '#151418',
-  textSecondary: '#6C6A74',
-  line: '#E2E1E6',
-  accent: '#3F6D4D',
-  onAccent: '#FFFFFF',
-  accentTint: 'rgba(63, 109, 77, 0.10)',
-  scrim: 'rgba(0, 0, 0, 0.30)',
-  danger: '#C2362B',
+  danger: '#B3362B',
   onDanger: '#FFFFFF',
 };
 
+const dark: typeof light = {
+  // Three clear steps (the first dark version "felt the same colour"):
+  // near-black ground, lifted navy cards, lighter boxes inside them.
+  background: '#0B0F1C',
+  page: '#0F1424',
+  surface: '#1C2339',
+  elevated: '#2A3250',
+  text: '#EEE8DF',
+  textSecondary: '#AAA599',
+  line: '#2D3553',
+  accent: '#EEE8DF',
+  onAccent: '#2C365A',
+  accentTint: 'rgba(238, 232, 223, 0.09)',
+  // The dock flips to cream: the mirror of light mode.
+  dock: '#EEE8DF',
+  onDock: '#2C365A',
+  onDockSecondary: '#7C8096',
+  knob: '#2C365A',
+  onKnob: '#EEE8DF',
+  wash: '#1C2440',
+  wash2: '#23263A',
+  moodRing: 'rgba(238, 232, 223, 0.12)',
+  scrim: 'rgba(0, 0, 0, 0.50)',
+  danger: '#FF8A7F',
+  onDanger: '#1A0503',
+};
+
 export const palettes = { dark, light } as const;
-export type Palette = typeof dark;
+export type Palette = typeof light;
 
 export function useColors(): Palette {
-  return useColorScheme() === 'light' ? light : dark;
+  return useColorScheme() === 'dark' ? dark : light;
+}
+
+/** Mood shades, Rough (index 0) to Great (index 4): one green, darker for a better day. */
+export const moodShades = {
+  light: ['#D3DCCF', '#AEC3AD', '#86A68C', '#5C8666', '#36603F'],
+  dark: ['#33413A', '#4D6754', '#6D9077', '#93B79E', '#BFDCC6'],
+} as const;
+
+export const MOOD_LABELS = ['Rough', 'Low', 'Okay', 'Good', 'Great'] as const;
+
+/** A mood on the tag scale (-2..2, may be fractional) to its shade index, 0..4. */
+export function moodLevel(mood: number): number {
+  return Math.max(0, Math.min(4, Math.round(mood + 2)));
+}
+
+/** The shade for a mood on the tag scale (-2..2). */
+export function useMoodColor(): (mood: number) => string {
+  const shades = moodShades[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  return (mood: number) => shades[moodLevel(mood)];
 }
 
 // Fonts loaded in app/_layout.tsx. Android needs one family per weight.
@@ -60,14 +109,20 @@ export const type = {
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 },
   entry: { fontFamily: fonts.read, fontSize: 18, lineHeight: 27 },
   entrySmall: { fontFamily: fonts.read, fontSize: 16, lineHeight: 23 },
+  /** Words on a home card (the "kept" look): the UI face, not the reading face. */
+  cardText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20 },
   callout: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
   caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6 },
+  /** The big date on the calendar page. */
+  bigDate: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 80, letterSpacing: -3 },
+  /** Big numbers on You. */
+  stat: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 20, pill: 999 } as const;
+export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
 
 export const motion = {
   pressScale: 0.97, // the press squish
