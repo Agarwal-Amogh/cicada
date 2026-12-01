@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,13 +7,17 @@ import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
 import { TodayHabits } from '@/components/habits/TodayHabits';
 import { EntryCard } from '@/components/journal/EntryCard';
 import { InsightNote } from '@/components/journal/InsightNote';
+import { SupportCard } from '@/components/journal/SupportCard';
 import { WeekStrip } from '@/components/journal/WeekStrip';
 import { WriteButton } from '@/components/journal/WriteButton';
 import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
 import { journalSections, weekStrip } from '@/domain/journalSections';
+import { entryNeedingSupport } from '@/insights/safety';
 import { PATTERN_WINDOW_DAYS, weekNote } from '@/insights/weekNote';
 import { space, type, useColors } from '@/theme/tokens';
+
+const SUPPORT_DISMISSED = 'support-dismissed';
 
 // The Journal screen (Decision 0009): the title, this week's strip, one
 // insight note when there is something real to say, past entries, and the +.
@@ -34,6 +38,27 @@ export default function JournalScreen() {
 
   const sections = useMemo(() => (entries ? journalSections(entries, today) : []), [entries, today]);
   const strip = useMemo(() => weekStrip(entries ?? [], today), [entries, today]);
+  // Entries the user said "not now" to on the support card.
+  const [dismissed, setDismissed] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!store) return;
+    let live = true;
+    store.getMeta(SUPPORT_DISMISSED).then((v) => live && setDismissed(new Set(v ? (JSON.parse(v) as string[]) : [])));
+    return () => {
+      live = false;
+    };
+  }, [store]);
+  const support = useMemo(
+    () => (entries && dismissed ? entryNeedingSupport(entries, today, dismissed) : null),
+    [entries, dismissed, today],
+  );
+  const dismissSupport = async () => {
+    if (!store || !support || !dismissed) return;
+    const next = new Set(dismissed).add(support.id);
+    setDismissed(next);
+    await store.setMeta(SUPPORT_DISMISSED, JSON.stringify([...next]));
+  };
+
   const note = useMemo(
     () => (entries && days && habits ? weekNote(entries, days, today, habits) : null),
     [entries, days, habits, today],
@@ -59,7 +84,12 @@ export default function JournalScreen() {
           onManage={() => router.push('/habits')}
         />
       )}
-      {note && <InsightNote note={note} onSeeWhy={() => router.navigate('/you')} />}
+      {/* One card at a time (Decision 0007): support comes before any insight. */}
+      {support ? (
+        <SupportCard onDismiss={dismissSupport} />
+      ) : (
+        note && <InsightNote note={note} onSeeWhy={() => router.navigate('/you')} />
+      )}
     </View>
   );
 
