@@ -47,11 +47,11 @@ export const morph = {
   close: { duration: 440, dampingRatio: 1 },
 } as const;
 
-// The last stretch of a morph shrinking home, as a fraction of the way open.
-// From `fade` down the shape fades into the real card or + under it, and at
-// `release` the screen lets go, without waiting out the spring's slow tail,
-// so the card's words and the + show the moment the shape lands.
-export const morphLanding = { fade: 0.15, release: 0.02 } as const;
+// Stages of a morph, as a fraction of the way open. The tapped thing's face
+// (a card's words, the + mark) rides on the shape below `face`, so the shape
+// grows out of the thing and lands as it. At `release` on the way home the
+// screen lets go, without waiting out the spring's slow tail.
+export const morphLanding = { face: 0.3, release: 0.02 } as const;
 
 // A swipe between Journal and You that runs past either end gives way to the
 // finger at this fraction, so the edge is felt rather than hit.

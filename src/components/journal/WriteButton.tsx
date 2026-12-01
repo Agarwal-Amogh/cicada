@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,7 +25,21 @@ export function WriteButton({ progress, hidden }: { progress: SharedValue<number
     };
   });
   const write = () =>
-    openFrom(ref.current, { radius: TAB_BAR_HEIGHT / 2, color: colors.accent, shape: 'circle' }, () => router.push('/write'));
+    openFrom(
+      ref.current,
+      {
+        radius: TAB_BAR_HEIGHT / 2,
+        color: colors.accent,
+        shape: 'circle',
+        // The + mark, so the circle shrinking home lands as the + itself.
+        face: (
+          <View style={styles.button}>
+            <Text style={[styles.plus, { color: colors.onAccent }]}>+</Text>
+          </View>
+        ),
+      },
+      () => router.push('/write'),
+    );
 
   return (
     <Animated.View

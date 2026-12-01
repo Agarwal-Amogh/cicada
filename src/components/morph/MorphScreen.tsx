@@ -94,26 +94,38 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
     const v = p.get();
     const backgroundColor = interpolateColor(v, [0, 0.5], [origin.color, color]);
     if (reduced) return { backgroundColor: color, opacity: v };
-    // Shrinking home, the shape fades into the real card or + beneath it as
-    // it lands, so their words and the + are there the moment it arrives.
-    const opacity = closing.get()
-      ? interpolate(v, [morphLanding.release, morphLanding.fade], [0, 1], Extrapolation.CLAMP)
-      : 1;
     if (origin.shape === 'circle') {
       return {
         backgroundColor,
-        opacity,
         transform: [{ scale: interpolate(v, [0, 1], [startScale, 1]) }],
       };
     }
     return {
       backgroundColor,
-      opacity,
+      // The card's hairline edge, melting into the page as it grows.
+      borderColor: origin.border ? interpolateColor(v, [0, 0.5], [origin.border, color]) : 'transparent',
       left: interpolate(v, [0, 1], [origin.x, 0]),
       top: interpolate(v, [0, 1], [origin.y, 0]),
       width: interpolate(v, [0, 1], [origin.width, W]),
       height: interpolate(v, [0, 1], [origin.height, H]),
       borderRadius: interpolate(v, [0, 1], [origin.radius, 0]),
+    };
+  });
+
+  // The tapped thing's face (the card's words, the + mark) rides on the shape:
+  // in the card's top-left corner as its frame grows or closes around it, or
+  // at the centre of the circle. It shows while the shape is near the thing's
+  // size, so the shape grows out of the thing and lands as the thing itself.
+  const face = useAnimatedStyle(() => {
+    const v = p.get();
+    const opacity = interpolate(v, [0, morphLanding.face], [1, 0], Extrapolation.CLAMP);
+    if (origin.shape === 'circle') return { opacity };
+    return {
+      opacity,
+      transform: [
+        { translateX: interpolate(v, [0, 1], [origin.x, 0]) },
+        { translateY: interpolate(v, [0, 1], [origin.y, 0]) },
+      ],
     };
   });
 
@@ -140,7 +152,24 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
         />
       ) : (
         // The card's frame is animated, so it is pinned by its top left only.
-        <Animated.View pointerEvents="none" style={[reduced ? StyleSheet.absoluteFill : styles.card, shell]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[reduced ? StyleSheet.absoluteFill : [styles.card, { borderWidth: origin.border ? StyleSheet.hairlineWidth : 0 }], shell]}
+        />
+      )}
+      {origin.face && !reduced && (
+        <Animated.View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={[
+            styles.face,
+            { width: origin.width, height: origin.height },
+            origin.shape === 'circle' && { left: origin.x, top: origin.y },
+            face,
+          ]}>
+          {origin.face}
+        </Animated.View>
       )}
       <Animated.View
         style={[StyleSheet.absoluteFill, page]}
@@ -155,4 +184,5 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
 
 const styles = StyleSheet.create({
   card: { position: 'absolute' },
+  face: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
 });

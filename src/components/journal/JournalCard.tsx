@@ -17,23 +17,49 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // top right, the words lower down. Photos stay inside the entry.
 export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress: () => void }) {
   const colors = useColors();
+  const d = startOfDay(entry.day);
+  // The entry grows out of this card and shrinks back into it, carrying the
+  // card's face so the shape landing is the card itself.
+  const ref = useRef<ViewRef>(null);
+  const open = () =>
+    openFrom(
+      ref.current,
+      { radius: radius.lg, color: colors.surface, border: colors.line, shape: 'card',
+        face: (
+          <View style={[styles.card, styles.ghost]}>
+            <CardFace entry={entry} />
+          </View>
+        ),
+      },
+      onPress,
+    );
+
+  return (
+    <View ref={ref} collapsable={false}>
+      <PressableScale
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}. ${entry.title ?? entry.body}`}
+        accessibilityHint="Opens the entry"
+        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+        <CardFace entry={entry} />
+      </PressableScale>
+    </View>
+  );
+}
+
+// What a card shows inside its frame: the date, the mood dot and the words.
+// The growing entry carries a copy in a see-through frame (`ghost`) of the
+// same padding and border, so it lines up with the card exactly.
+function CardFace({ entry }: { entry: EntryWithTags }) {
+  const colors = useColors();
   const moodColor = useMoodColor();
   const mood = entryMood(entry);
   const d = startOfDay(entry.day);
   const words = plainText(entry.body).replace(/\s*\n\s*/g, ' ');
   const short = words.trim().length < 40;
-  // The entry grows out of this card and shrinks back into it.
-  const ref = useRef<ViewRef>(null);
-  const open = () => openFrom(ref.current, { radius: radius.lg, color: colors.surface, shape: 'card' }, onPress);
-
   return (
-    <View ref={ref} collapsable={false}>
-    <PressableScale
-      onPress={open}
-      accessibilityRole="button"
-      accessibilityLabel={`${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}. ${entry.title ?? entry.body}`}
-      accessibilityHint="Opens the entry"
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+    <>
       <View style={styles.top}>
         <Text style={[type.caption, { color: colors.textSecondary }]}>
           <Text style={{ color: colors.text, fontFamily: type.headline.fontFamily }}>{WEEKDAYS[d.getDay()]}</Text> {d.getDate()}{' '}
@@ -47,8 +73,7 @@ export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress:
         {entry.title ? `${entry.title}. ` : ''}
         {words}
       </Text>
-    </PressableScale>
-    </View>
+    </>
   );
 }
 
@@ -56,4 +81,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: space.md + 2, paddingBottom: space.lg, borderWidth: StyleSheet.hairlineWidth },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   dot: { width: 9, height: 9, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth },
+  ghost: { borderColor: 'transparent' },
 });
