@@ -25,17 +25,41 @@ const PHRASES = [
   /\bhurt(ing)? myself\b/,
   /\bcut(ting)? myself\b/,
   /\bcan'?t (go on|do this) anymore\b/,
+  // Added after a QA pass found misses (1 Dec 2026). "End it" alone counts, unless it is
+  // clearly about something else ("ended it with Riya", "end it between us").
+  /\b(end|ending|ended) it\b(?! (with|between|off|for (him|her|them|us)))/,
+  /\bend(ing)? (this|the) (pain|suffering)\b/,
+  /\b(don'?t|do not|never) want to (wake up|be here|be around|exist|live|be alive)\b/,
+  /\bnever wake up\b/,
+  /\b(i'?m|i am|im) done with (life|living|everything|it all|this life)\b/,
+  /\b(tired|sick) of (living|being alive|life)\b/,
+  /\bnot (being|be) (here|around) anymore\b/,
+  /\bthink(ing)? about not being (here|around)\b/,
+  /\bno (reason|point) (to|in) (wake up|being alive|being here)\b/,
+  /\bwhat'?s the point (of|in) (living|life|being alive)\b/,
+  /\bdisappear (forever|for good)\b/,
+  /\bgive up on (life|living)\b/,
+  /\boverdos(e|ed|ing)\b/,
+  /\bjump(ing)? off (a|the) (building|bridge|roof|terrace)\b/,
   // Hinglish
   /\bmar(na)? jaana? chah(ta|ti)\b/,
   /\bmarna chah(ta|ti)\b/,
   /\bkhudkushi\b/,
   /\bjeena nahi chah(ta|ti)\b/,
   /\bzinda nahi rehna\b/,
+  /\bjeene ka (mann|man|mood|dil) nahi\b/,
+  /\bmarne ka (mann|man|dil) (hai|kar|ho)\b/,
+  /\bjeena nahi (hai|rehna)\b/,
+  /\bmar ja(u|un|oon|aun|aunga|aungi|unga|ungi)\b/,
+  /\bmarna hai\b/,
+  /\bkhud ko (khatam|maar|mar) (kar|dal|daal|du|dun|doon)\b/,
+  /\bsab khatam kar (du|dun|doon|deta|deti|dena)\b/,
+  /\bzindagi se (thak|tang|haar) (gaya|gayi|gaye|chuka|chuki)\b/,
 ];
 
 /** Whether a piece of writing mentions self-harm or not wanting to live. */
 export function mentionsCrisis(text: string): boolean {
-  const t = text.toLowerCase().replace(/[’‘]/g, "'");
+  const t = text.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
   return PHRASES.some((p) => p.test(t));
 }
 

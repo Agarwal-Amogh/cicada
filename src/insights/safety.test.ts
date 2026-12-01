@@ -15,6 +15,19 @@ describe('crisis words', () => {
     'I can’t go on anymore',
     'Kabhi kabhi marna chahta hoon',
     'jeena nahi chahti',
+    // Missed before the QA pass of 1 Dec 2026
+    'I keep thinking about ending it',
+    'I want to end it',
+    "I don't want to wake up tomorrow",
+    "I'm done with life",
+    'sometimes I think about not being here',
+    'ab jeene ka mann nahi hai',
+    'I just want to sleep and never wake up',
+    "What's the point of living like this",
+    'I am so tired of living',
+    'Kabhi lagta hai mar jaun',
+    'sab khatam kar dun',
+    'zindagi se thak gaya hoon',
   ])('notices "%s"', (text) => {
     expect(mentionsCrisis(text)).toBe(true);
   });
@@ -25,6 +38,12 @@ describe('crisis words', () => {
     'The presentation killed it!',
     'I could die of embarrassment lol',
     'Ran 5 km, my legs are dead',
+    'I ended it with Riya last week, we were not good together',
+    'Time to end it between us, the project partnership was not working',
+    "I'm done with this assignment finally",
+    'Tired of this weather',
+    'Jumping off the stage at the fest was so much fun',
+    'Not here today, at home with family',
   ])('ignores "%s"', (text) => {
     expect(mentionsCrisis(text)).toBe(false);
   });
