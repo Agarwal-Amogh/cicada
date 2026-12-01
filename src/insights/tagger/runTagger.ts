@@ -1,6 +1,7 @@
 import type { JournalStore } from '@/data/store';
 import type { Entry, EntryWithTags, Tags } from '@/domain/types';
 import { combine, FIELD_SOURCE } from './combine';
+import { isCorrected } from './corrections';
 import { getTaggers } from './registry';
 import { rulesTagger } from './rules';
 import type { Tagger, TaggerResult } from './types';
@@ -70,9 +71,13 @@ export async function tagAndSave(
   loadTimeoutMs = LOAD_TIMEOUT_MS,
 ): Promise<void> {
   const known = knownPeopleFrom(await store.listEntries());
-  await store.saveTags(entry.id, await tagEntry(entry, [rulesTagger], known));
+  const rules = await tagEntry(entry, [rulesTagger], known);
+  if (!(await isCorrected(store, entry.id))) await store.saveTags(entry.id, rules);
   const taggers = await readyTaggers(load, loadTimeoutMs);
-  if (hasModel(taggers)) await store.saveTags(entry.id, await tagEntry(entry, taggers, known));
+  if (!hasModel(taggers)) return;
+  const combined = await tagEntry(entry, taggers, known);
+  // The user may have corrected the tags while the model was thinking; their word wins.
+  if (!(await isCorrected(store, entry.id))) await store.saveTags(entry.id, combined);
 }
 
 /** Tags user entries that have no tags yet (e.g. the app closed mid-tagging): rules first, then the model. Returns how many. */
@@ -87,6 +92,11 @@ export async function backfillTags(
   const known = knownPeopleFrom(all);
   for (const e of todo) await store.saveTags(e.id, await tagEntry(e, [rulesTagger], known));
   const taggers = Array.isArray(load) ? load : await readyTaggers(load, loadTimeoutMs);
-  if (hasModel(taggers)) for (const e of todo) await store.saveTags(e.id, await tagEntry(e, taggers, known));
+  if (hasModel(taggers)) {
+    for (const e of todo) {
+      const combined = await tagEntry(e, taggers, known);
+      if (!(await isCorrected(store, e.id))) await store.saveTags(e.id, combined);
+    }
+  }
   return todo.length;
 }
