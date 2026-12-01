@@ -21,6 +21,7 @@ For Amogh and Shashwat (and the Claude sessions each of us works with). Read thi
 | On-device AI tagger (Gemma 3 1B via `llama.rn` + English/Hinglish rules), its gold set and scoring, app hardening | Shashwat | `src/insights/tagger/`, `eval/`, `plugins/with-release-hardening.js` |
 | Habit tracker (pick daily habits, tick them, a monthly grid; habits become pattern signals) | Amogh | `src/habits/` or `src/components/habits/` (new), a habits table |
 | Checking real phone data (Health Connect + screen time) on a phone | Amogh | `src/data/phone/`, `src/app/sources.tsx` |
+| UI redesign (vault Decisions 0013, 0014): cream and Deep Ocean, home cards, calendar, reader and writing docks, You, patterns page | Amogh | `src/app/` screens, `src/components/`, `src/theme/`, `src/voice/`, `src/data/photos.ts` |
 
 This is the suggested split. Change this table in a pull request when plans change.
 
@@ -58,7 +59,7 @@ And look at the change on a real phone, in dark mode at least.
 4. **Patterns, never diagnoses. Never blame a person.** People only appear in good patterns.
 5. **Private.** No network calls with user data. Everything stays on the phone, in the encrypted SQLite store. Cloud features (AWS backup, ElevenLabs voice) are opt-in only and off by default.
 6. **Every chart answers something.** No charts just for show.
-7. **Design tokens only.** Colours, type, spacing and radii come from `src/theme/tokens.ts`; never a raw colour or size in a screen. One accent colour (sage), used only on +, ✓, ✦, insights and charts. Dark and light mode both.
+7. **Design tokens only.** Colours, type, spacing and radii come from `src/theme/tokens.ts`; never a raw colour or size in a screen. The base is Cream `#EEE8DF`, Beige and Deep Ocean `#2C365A` (navy ink, dock, +, ✓). **Mood is one green in five shades** (`useMoodColor`, darker = better), the same dot everywhere. Dark mode: near-black navy ground, lifted navy cards, a cream dock. Both modes always.
 8. **One motion system.** Every animation takes its curve or spring from `src/theme/motionCurves.ts`, never raw numbers in a screen. The rules:
    - never ease in on UI; ease out to enter, ease in-out to move across the screen;
    - exits are about two-thirds the length of entrances, never under 200 ms;
@@ -68,6 +69,16 @@ And look at the change on a real phone, in dark mode at least.
    - every animation has a reduce-motion path (`useReduceMotion`);
    - Android Back closes the top sheet or card first.
 9. **Apple's own apps are the reference** for layout, type and motion (Apple Journal especially).
+
+## Photos, voice and dictation
+
+- **Photos** (images only, no video) are kept per entry in `Paths.document/photos/<entryId>/` (`src/data/photos.ts`). No database change. They are not encrypted like the SQLite store; the app sandbox protects them. When an entry is deleted for good, its folder should go too (`deletePhotos`).
+- **Read aloud** (`src/voice/`): ElevenLabs is opt-in. The reader asks the first time and remembers the choice (`read-aloud-voice` in meta). Only the entry's text is sent. Without a key or network it falls back to the phone's own voice (`expo-speech`). The spoken audio file is deleted when reading stops.
+  - Put the key in `app/.env.local` (git-ignored): `EXPO_PUBLIC_ELEVENLABS_API_KEY=...`. Optional: `EXPO_PUBLIC_ELEVENLABS_VOICE_ID`.
+  - A key in the bundle can be extracted from the APK. Fine for the demo only.
+  - Release builds have no INTERNET permission (`plugins/with-release-hardening.js`), so ElevenLabs only works in development builds unless we agree to change that.
+- **Dictation** (`src/components/write/useDictation.ts`) runs on the phone only (`requiresOnDeviceRecognition`). If the phone has no offline model, it says so instead of going online.
+- New native packages: `expo-audio`, `expo-speech`, `expo-image-picker`, `expo-speech-recognition`. Rebuild the native app after pulling (`npx expo run:android`).
 
 ## The AI tagger
 
