@@ -14,10 +14,16 @@ const CUE_BEFORE = new Set(['with', 'told', 'called', 'met', 'texted', 'and']);
 const AT_VERBS = new Set(['snapped', 'shouted', 'yelled', 'angry', 'mad', 'laughed', 'smiled', 'screamed', 'annoyed', 'irritated']);
 // At the start of a sentence any noun is capitalised, so only a strong cue counts there
 // ("Arjun ne", "Kavya told", "Riya and I"); "College se", "Lecture got" are not people.
-const STRONG_AFTER = new Set(['ne', 'said', 'says', 'told', 'texted', 'called', 'posted', 'keeps', 'lent', 'didn']);
-const CUE_AFTER = new Set(['ne', 'se', 'ko', 'ke', 'ki', 'ka', 'pe', 'aur', 'bhaiya', 'di', 'said', 'says', 'texted', 'called', 'and', 'got', 'posted', 'keeps', 'lent']);
+// Verbs that need a person doing them ("Amog came over", "Riya saved the day"); not "made" or "was", which things do too.
+const PERSON_VERBS = ['came', 'saved', 'visited', 'helped', 'messaged', 'invited', 'hugged', 'asked', 'replied', 'apologised', 'apologized', 'cooked', 'smiled', 'laughed', 'cried', 'shouted', 'yelled', 'promised', 'introduced'];
+const STRONG_AFTER = new Set(['ne', 'said', 'says', 'told', 'texted', 'called', 'posted', 'keeps', 'lent', 'didn', ...PERSON_VERBS]);
+const CUE_AFTER = new Set(['ne', 'se', 'ko', 'ke', 'ki', 'ka', 'pe', 'aur', 'bhaiya', 'di', 'said', 'says', 'texted', 'called', 'and', 'got', 'posted', 'keeps', 'lent', ...PERSON_VERBS]);
 const STOP = new Set([
   'i', 'im', 'me', 'my', 'we', 'he', 'she', 'they', 'it', 'the', 'a', 'an', 'this', 'that', 'then', 'but', 'so', 'also',
+  // Words that open a sentence and are never names ("Finally said sorry to Camila").
+  'finally', 'honestly', 'actually', 'maybe', 'still', 'just', 'again', 'every', 'everyone', 'someone', 'nobody', 'after', 'before',
+  'when', 'while', 'because', 'okay', 'ok', 'oh', 'well', 'sadly', 'luckily', 'hopefully', 'basically', 'literally', 'seriously',
+  'suddenly', 'later', 'now', 'first', 'next', 'last', 'both', 'all', 'nothing', 'everything', 'somehow', 'anyway', 'thankfully',
   'today', 'tonight', 'yesterday', 'tomorrow', 'god', 'sir', 'maam', 'class', 'lab',
   'aaj', 'kal', 'abhi', 'bas', 'phir', 'pehle', 'yaar', 'nani', 'nana', 'dadi', 'dada',
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',

@@ -23,6 +23,9 @@ const INTENSIFIERS = new Set(['very', 'so', 'really', 'too', 'extremely', 'super
 // would mix relieved days into "exams make you tense" and hide the real pattern.
 const SETTLED_BEFORE = new Set(['despite', 'spite', 'finished', 'completed']);
 const SETTLED_AFTER = new Set(['done', 'over', 'finished', 'completed', 'ended', 'khatam', 'khatm']);
+// "My stomach hurt", "every muscle hurts": a body part right before a pain word means the body, not the feeling.
+const BODY = new Set(['stomach', 'tummy', 'head', 'back', 'leg', 'legs', 'muscle', 'muscles', 'body', 'knee', 'knees', 'neck', 'shoulder', 'shoulders', 'arm', 'arms', 'foot', 'feet', 'eyes', 'throat', 'chest', 'tooth', 'teeth', 'sar', 'pet', 'kamar', 'jaw', 'cheeks']);
+const LAUGH = new Set(['laugh', 'laughed', 'laughing', 'laughs', 'hasa', 'hase', 'hasi']);
 const MAX = 5;
 
 const emotionPhrases = new Map(EMOTIONS.flatMap((e) => e.synonyms.map((s) => [s, e.word] as [string, string])));
@@ -88,8 +91,10 @@ function analyse(text: string, others: string[]) {
   let mood = 0;
   let energy = 0;
   const emotions: Evidence[] = [];
+  const bodily = (start: number) => before(tokens, start, 2).some((t) => BODY.has(t));
   for (const m of findPhrases(tokens, emotionPhrases)) {
     if (someoneElses(m.start)) continue;
+    if (m.value === 'hurt' && bodily(m.start)) continue;
     const w = weights.get(m.value)!;
     const k = intense(m.start) ? 1.5 : 1;
     if (negated(m.start, m.end)) {
@@ -106,6 +111,8 @@ function analyse(text: string, others: string[]) {
     before(tokens, start, 3).some((t) => SETTLED_BEFORE.has(t)) || after(tokens, end, 3).some((t) => SETTLED_AFTER.has(t));
   for (const m of findPhrases(tokens, triggerPhrases)) {
     if (negated(m.start, m.end) || settled(m.start, m.end)) continue;
+    // "Laughed till my stomach hurt" is not about health.
+    if (m.value === 'health' && BODY.has(tokens[m.start]) && before(tokens, m.start, 5).some((t) => LAUGH.has(t))) continue;
     if (!triggers.some((t) => t.tag === m.value) && triggers.length < MAX) triggers.push({ tag: m.value, words: words(m.start, m.end) });
   }
 
