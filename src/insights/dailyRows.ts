@@ -1,3 +1,4 @@
+import { isJournal } from '@/domain/entryKinds';
 import type { DayKey, DaySignals, EntryWithTags, Habit, HabitCheck } from '@/domain/types';
 
 /** The user's habits and their ticks, for the daily rows. */
@@ -28,7 +29,8 @@ export type DayRow = {
   habitsDone: string[];
 };
 
-export function dailyRows(entries: EntryWithTags[], days: DaySignals[], habits?: HabitInput): DayRow[] {
+export function dailyRows(all: EntryWithTags[], days: DaySignals[], habits?: HabitInput): DayRow[] {
+  const entries = all.filter(isJournal); // dreams and letters are not the writer's days
   const signals = new Map(days.map((d) => [d.day, d]));
   const done = new Map<DayKey, string[]>();
   for (const c of habits?.checks ?? []) done.set(c.day, [...(done.get(c.day) ?? []), c.habitId]);

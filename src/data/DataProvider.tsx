@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { addDays, dayKey } from '@/domain/dates';
+import { hideSealed } from '@/domain/entryKinds';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 import type { HabitInput } from '@/insights/dailyRows';
 import { backfillTags } from '@/insights/tagger/runTagger';
@@ -110,14 +111,14 @@ export function useData() {
   return useContext(DataContext);
 }
 
-/** All entries, newest first. Null until the store is open. */
+/** All entries, newest first, with letters to the future self blanked until they open. Null until the store is open. */
 export function useEntries(): EntryWithTags[] | null {
   const { store, version } = useData();
   const [entries, setEntries] = useState<EntryWithTags[] | null>(null);
   useEffect(() => {
     if (!store) return;
     let live = true;
-    store.listEntries().then((e) => live && setEntries(e));
+    store.listEntries().then((e) => live && setEntries(hideSealed(e, dayKey(new Date()))));
     return () => {
       live = false;
     };

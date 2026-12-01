@@ -15,7 +15,8 @@ export type SmallWin = {
   excerpt: string;
 };
 
-function excerptOf(text: string): string {
+/** A short excerpt of an entry, cut at a word. */
+export function excerptOf(text: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   if (flat.length <= EXCERPT) return flat;
   const cut = flat.slice(0, EXCERPT);

@@ -2,7 +2,8 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 
-import type { DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
+import { checkKindFields } from '@/domain/entryKinds';
+import type { DayKey, DaySignals, Entry, EntryKind, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
 
 import type { JournalStore } from './store';
 
@@ -70,6 +71,17 @@ const MIGRATIONS = [
     PRIMARY KEY (habit_id, day)
   );
   `,
+  // 3: kinds of writing besides the journal (dreams, decisions, letters to the future self).
+  // A side table, so ordinary entries need no row and no change.
+  // Note: feat/correction-memory also adds a migration 3; whichever merges second must renumber.
+  `
+  CREATE TABLE entry_kinds (
+    entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('dream', 'decision', 'letter')),
+    reveal_on TEXT,
+    follows_up TEXT REFERENCES entries(id) ON DELETE SET NULL
+  );
+  `,
 ];
 
 /** The database key lives in the phone's secure storage, made once. */
@@ -124,6 +136,9 @@ type EntryRow = {
   body: string;
   mood: number | null;
   source: Entry['source'];
+  k_kind: Exclude<EntryKind, 'journal'> | null;
+  k_reveal_on: string | null;
+  k_follows_up: string | null;
   t_mood: number | null;
   t_energy: number | null;
   t_emotions: string | null;
@@ -154,8 +169,9 @@ class SqliteStore implements JournalStore {
   async listEntries(): Promise<EntryWithTags[]> {
     const rows = await this.db.getAllAsync<EntryRow>(
       `SELECT e.*, t.mood AS t_mood, t.energy AS t_energy, t.emotions AS t_emotions,
-              t.triggers AS t_triggers, t.people AS t_people, t.tagger AS t_tagger
-       FROM entries e LEFT JOIN tags t ON t.entry_id = e.id
+              t.triggers AS t_triggers, t.people AS t_people, t.tagger AS t_tagger,
+              k.kind AS k_kind, k.reveal_on AS k_reveal_on, k.follows_up AS k_follows_up
+       FROM entries e LEFT JOIN tags t ON t.entry_id = e.id LEFT JOIN entry_kinds k ON k.entry_id = e.id
        ORDER BY e.created_at DESC`,
     );
     return rows.map((r) => ({
@@ -166,6 +182,7 @@ class SqliteStore implements JournalStore {
       body: r.body,
       mood: r.mood,
       source: r.source,
+      ...(r.k_kind ? { kind: r.k_kind, revealOn: r.k_reveal_on, followsUp: r.k_follows_up } : {}),
       tags:
         r.t_tagger === null
           ? null
@@ -181,10 +198,22 @@ class SqliteStore implements JournalStore {
   }
 
   async addEntry(e: Entry) {
+    const k = checkKindFields(e); // throws before anything is written
     await this.db.runAsync(
       'INSERT INTO entries (id, created_at, day, title, body, mood, source) VALUES (?, ?, ?, ?, ?, ?, ?)',
       e.id, e.createdAt, e.day, e.title, e.body, e.mood, e.source,
     );
+    if (k.kind === 'journal') return;
+    try {
+      await this.db.runAsync(
+        'INSERT INTO entry_kinds (entry_id, kind, reveal_on, follows_up) VALUES (?, ?, ?, ?)',
+        e.id, k.kind, k.revealOn, k.followsUp,
+      );
+    } catch (err) {
+      // Never leave a letter stored as an open journal entry.
+      await this.db.runAsync('DELETE FROM entries WHERE id = ?', e.id);
+      throw err;
+    }
   }
 
   async saveTags(entryId: string, t: Tags) {
@@ -273,7 +302,7 @@ class SqliteStore implements JournalStore {
 
   async clearAll() {
     await this.db.execAsync(
-      'DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
+      'DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entry_kinds; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
     );
   }
 

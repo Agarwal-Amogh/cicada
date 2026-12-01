@@ -17,7 +17,21 @@ export type Entry = {
   mood: number | null;
   /** `seed` marks the sample month; `user` is real writing. */
   source: 'user' | 'seed';
+  /** What kind of writing this is; missing means an ordinary journal entry. */
+  kind?: EntryKind;
+  /** Letters to your future self: the day the letter opens. Until then it stays sealed. */
+  revealOn?: DayKey | null;
+  /** Decision journal: the decision entry this one reports the outcome of. */
+  followsUp?: string | null;
 };
+
+/**
+ * journal: ordinary entries (patterns are built from these and from decisions).
+ * dream: dream journal, explored on its own and never mixed into mood patterns.
+ * decision: a decision and the reasoning behind it; a later entry with followsUp records how it turned out.
+ * letter: a letter to your future self, sealed until revealOn.
+ */
+export type EntryKind = 'journal' | 'dream' | 'decision' | 'letter';
 
 export type Tags = {
   /** How the entry feels, -2 (very negative) to 2 (very positive). */
