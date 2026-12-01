@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+const mockFile = { exists: false, uri: 'file:///data/files/models/gemma-3-1b.gguf', digest: async () => 'ab'.repeat(32) };
+const mockInitLlama = jest.fn(async () => ({
+  completion: async () => ({ text: '{"mood":1,"energy":0,"emotions":["calm"],"triggers":[],"people":[]}' }),
+}));
+
+jest.mock('expo-file-system', () => ({ File: function MockFile() { return mockFile; }, Paths: { document: {} } }));
+jest.mock('llama.rn', () => ({ initLlama: (...args: unknown[]) => (mockInitLlama as (...a: unknown[]) => unknown)(...args) }));
+jest.mock('./config', () => ({
+  ...(jest.requireActual('./config') as object),
+  MODEL_SHA256: 'ab'.repeat(32),
+}));
+
+// eslint-disable-next-line import/first
+import { loadModelTagger, loadModelTaggerWithReason } from './index';
+
+describe('loadModelTagger', () => {
+  beforeEach(() => {
+    mockInitLlama.mockClear();
+    mockFile.exists = false;
+    mockFile.digest = async () => 'ab'.repeat(32);
+  });
+
+  it('returns null and never loads when the file is missing', async () => {
+    expect(await loadModelTagger()).toBeNull();
+    expect(mockInitLlama).not.toHaveBeenCalled();
+  });
+  it('returns null and never loads when the hash is wrong', async () => {
+    mockFile.exists = true;
+    mockFile.digest = async () => 'cd'.repeat(32);
+    expect(await loadModelTaggerWithReason()).toEqual({ tagger: null, reason: expect.stringContaining('hash') });
+    expect(mockInitLlama).not.toHaveBeenCalled();
+  });
+  it('returns null instead of throwing when the native load fails', async () => {
+    mockFile.exists = true;
+    mockInitLlama.mockImplementationOnce(async () => { throw new Error('bad gguf'); });
+    expect(await loadModelTagger()).toBeNull();
+  });
+  it('loads a trusted file and returns the parsed JSON object', async () => {
+    mockFile.exists = true;
+    const { tagger, reason } = await loadModelTaggerWithReason();
+    expect(reason).toBe('loaded');
+    expect(tagger?.name).toBe('gemma-3-1b');
+    expect(await tagger!.tag('felt calm', [])).toEqual({ mood: 1, energy: 0, emotions: ['calm'], triggers: [], people: [] });
+  });
+});
