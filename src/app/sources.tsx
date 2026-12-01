@@ -73,7 +73,7 @@ export default function SourcesScreen() {
         <Text style={[type.largeTitle, { color: colors.text }]} accessibilityRole="header">
           Your data
         </Text>
-        <Text style={[type.body, { color: colors.textSecondary }]}>
+        <Text style={[type.subtitle, { color: colors.textSecondary }]}>
           Cicada reads these on your phone. Nothing is sent anywhere.
         </Text>
 

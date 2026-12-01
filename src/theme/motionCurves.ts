@@ -39,6 +39,92 @@ export const springs = {
   squish: { duration: 480, dampingRatio: 0.7 },
 } as const;
 
+// A screen growing out of what was tapped and shrinking back into it: the +
+// into the writing page, a card into its entry. A big move, so about half a
+// second like a sheet, no bounce, and back is quicker than out.
+export const morph = {
+  open: { duration: 560, dampingRatio: 1 },
+  close: { duration: 440, dampingRatio: 1 },
+} as const;
+
+// Stages of a morph, as a fraction of the way open. The tapped thing's face
+// (a card's words, the + mark) rides on the shape below `face`, so the shape
+// grows out of the thing and lands as it. On the way home the screen lets go
+// once the shape is within `releasePx` of the thing's own size and place:
+// any sooner and the thing snaps into shape in the last frame.
+export const morphLanding = { face: 0.3, releasePx: 0.5 } as const;
+
+// A swipe between Journal and You that runs past either end gives way to the
+// finger at this fraction, so the edge is felt rather than hit.
+export const pageRubberBand = 0.25;
+
+// A page or section arriving builds itself, one piece after another (Board:
+// the founder's "kept" video): blocks rise and settle in, dots pop in, bar
+// segments grow from the left. `delay` is before the first piece, `stagger`
+// between pieces. Pieces past `maxSteps` are below the fold, so they simply
+// show, which keeps a long Journal light to switch to. A page you come back
+// to within `replayAfter` ms (quick back and forth on the dock) shows as you
+// left it instead of building again.
+export const reveal = {
+  block: { duration: 460, delay: 0, stagger: 55, maxSteps: 8, rise: 16, scale: 0.96 },
+  dot: { duration: 380, delay: 160, stagger: 70, maxSteps: 7, scale: 0.4 },
+  bar: { duration: 600, delay: 220, stagger: 60, maxSteps: 5, scale: 0.2 },
+} as const;
+export const revealReplayAfter = 1000;
+
+// The opening screen after the native splash (Decision 0015): the mark sits
+// where the splash left it, lifts by `lift` as the name and tagline rise in
+// under it, holds, then the screen fades into Journal. Times in ms from the
+// first frame. About two seconds in all, so it greets without making anyone wait.
+export const opening = {
+  liftDelay: 150,
+  lift: { duration: 560 },
+  wordmarkDelay: 260,
+  taglineDelay: 400,
+  textIn: 520,
+  rise: 14,
+  fadeAt: 1500,
+  fadeOut: 380,
+} as const;
+
+// Feelings floating on their orbits around your initial on You (Board 6, 1B).
+// One lap takes `period` ms, the inner ring one way and the outer the other.
+// Each bobs `bob` pt in and out, `bobCycles` times per lap (about 6 s each).
+// Slow on purpose (Motion rule 5): it should feel alive, never busy.
+export const orbit = { period: 120000, bob: 3, bobCycles: 20 } as const;
+
+// The three systems on the Mind map (Decision 0020) drift `reach` pt round a
+// small circle, once every `period` ms, each starting at its own point. Like
+// the orbits: alive, never busy (Motion rule 5).
+export const drift = { period: 40000, reach: 3 } as const;
+
+// A placeholder card while the Mind map is being fitted: it fades to `low`
+// and back once every `period` ms (Motion rule 5: a skeleton breathes every 1.4 s).
+export const breathe = { period: 1400, low: 0.55 } as const;
+
+// A page sliding in from the right over the one below (a Mind map row, whose ›
+// points that way), and back out. Android's own slide can't be sped up and
+// felt slow (founder, 2026-12-02). `dim` is how dark the page below gets.
+export const push = {
+  in: { duration: 320, easing: curves.out },
+  out: { duration: 240, easing: curves.out },
+  dim: 0.6,
+} as const;
+
+// The You section fan on the right edge (Board 6, 2B): the pills slide out
+// from the edge, each a little later than the one above, and settle with no bounce.
+export const fan = { open: springs.settle, close: { duration: 240, dampingRatio: 1 }, stagger: 8, travel: 28 } as const;
+
+// The + turning into a ✕ on Habits (a ✕ is how a habit is ticked). Degrees,
+// reached when the pages have moved all the way to Habits; it follows the
+// swipe, so it has no timing of its own. 135 rather than 45, so the turn
+// is seen as a turn.
+export const plusTurn = 135;
+
+// A habit ticked on Habits: the ✕ is drawn as two pen strokes, the second
+// starting before the first ends. Ticking is a daily act, so it stays quick.
+export const tickDraw = { stroke: 140, second: 90 } as const;
+
 // The reduce-motion stand-in for a slide or spring: a short fade, out quicker
 // than in. Pass to withTiming.
 export const reduceFade = {

@@ -71,7 +71,7 @@ export default function DeletedScreen() {
             <Text style={[type.largeTitle, { color: colors.text }]} accessibilityRole="header">
               Recently Deleted
             </Text>
-            <Text style={[type.body, { color: colors.textSecondary }]}>
+            <Text style={[type.subtitle, { color: colors.textSecondary }]}>
               {`Entries stay here for ${KEEP_DAYS} days, then they're deleted for good. They're left out of your patterns until you restore them.`}
             </Text>
           </View>

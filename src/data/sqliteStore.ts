@@ -358,6 +358,13 @@ class SqliteStore implements JournalStore {
     );
   }
 
+  async updateHabit(habitId: string, change: { name?: string; createdDay?: DayKey }) {
+    if (change.name !== undefined) await this.db.runAsync('UPDATE habits SET name = ? WHERE id = ?', change.name, habitId);
+    if (change.createdDay !== undefined) {
+      await this.db.runAsync('UPDATE habits SET created_day = ? WHERE id = ?', change.createdDay, habitId);
+    }
+  }
+
   async removeHabit(habitId: string) {
     await this.db.runAsync('UPDATE habits SET archived = 1 WHERE id = ?', habitId);
   }

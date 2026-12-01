@@ -22,6 +22,7 @@ For Amogh and Shashwat (and the Claude sessions each of us works with). Read thi
 | Habit tracker (pick daily habits, tick them, a monthly grid; habits become pattern signals) | Amogh | `src/habits/` or `src/components/habits/` (new), a habits table |
 | Checking real phone data (Health Connect + screen time) on a phone | Amogh | `src/data/phone/`, `src/app/sources.tsx` |
 | UI redesign (vault Decisions 0013, 0014): cream and Deep Ocean, home cards, calendar, reader and writing docks, You, patterns page | Amogh | `src/app/` screens, `src/components/`, `src/theme/`, `src/voice/`, `src/data/photos.ts` |
+| Brand: logo, app icon, splash, tagline, Fraunces titles (vault Decision 0015) | Amogh | `docs/brand/`, `assets/images/`, `app.json` (icon and splash only), `src/theme/tokens.ts` |
 
 This is the suggested split. Change this table in a pull request when plans change.
 
@@ -51,6 +52,10 @@ npm run lint
 
 And look at the change on a real phone, in dark mode at least.
 
+## Brand
+
+The name, logo, tagline (**A journal that notices.**) and fonts are final. Everything is in [`docs/brand/BRAND.md`](docs/brand/BRAND.md), with ready icon files in `docs/brand/assets/`. Follow it for anything that shows the name or the mark. The logo is navy and cream only: the mood green never goes in it.
+
 ## Design rules (please keep these)
 
 1. **Insights, not a therapist.** Cicada never chats and never asks questions on its own. The only thing it asks is the optional one-tap mood on save. Writing ideas appear only when the user taps ✦ Ideas.
@@ -68,6 +73,15 @@ And look at the change on a real phone, in dark mode at least.
    - every press uses `PressableScale`;
    - every animation has a reduce-motion path (`useReduceMotion`);
    - Android Back closes the top sheet or card first.
+   - Journal, Habits and You are one swipeable pager in `AppTabs` (Habits moved to `src/app/(tabs)/habits.tsx` and has no back button): one `progress` (0 Journal, 1 Habits, 2 You) moves the pages, the knob, the labels and the +. The + lives in `AppTabs`, not in the Journal screen. Dock sizes are in `src/components/dock.ts`.
+   - `write` and `entry/[id]` grow out of what was tapped (`MorphScreen`, routes use `transparentModal` with no stack animation). To open one from a new place, call `openFrom(ref, look, go)` from `components/morph/origin.ts` so it has a starting point; without it the page grows gently from the middle.
+   - Pages build themselves as they arrive (`components/reveal/Reveal.tsx`): Journal and You replay their entrance each time they come into view, and each You section as it opens. Wrap a page's blocks in `RevealView`, or a list of them in `Stagger` (the You sections return `<Stagger>` instead of `<>`). Dots and bar segments use `RevealView variant="dot"` or `"bar"` instead of `entering={fillIn(...)}` or `growIn`, which only play on mount; You is now mounted out of sight at launch. `CountUp` replays with the page.
+   - **One type scale for headings:** every page title is `type.largeTitle` (Fraunces 38), the one line under it is `type.subtitle` (13), and every card title is `type.title` / `look.bigTitle` (22). Don't override sizes on a screen.
+   - Habits is the tracker only (the rhythm view). The dock's + adds a habit there (`habits/addHabitRequest.ts` → `HabitSheet`); holding a habit's slanted name opens the same sheet to rename it or stop tracking it. `habitLimit(width)` caps habits at what fits on the phone (3 to 8), names at 18 letters.
+   - Any day up to today can be ticked. A tick before a habit's `createdDay` moves its start back (`store.updateHabit`), so the days between count as missed. The page opens scrolled to today.
+   - On Habits the + turns into a ✕ (`plusTurn`, follows the pager). Ticks are drawn in (`tickDraw`) with a light haptic. **New dependency: expo-haptics, so rebuild the native app.**
+   - You's sections are picked from a fan on the right edge (`components/you/SectionFan.tsx`, Board 6): swipe in from the slim tab, slide to a section, let go. A native module (`modules/cicada-edge`) keeps that short strip of the edge from Android's Back gesture while You is open.
+   - Overview opens with your feelings orbiting your initial (`components/you/PortraitOrbits.tsx`); the other sections open with their own title and show only their own cards.
 9. **Apple's own apps are the reference** for layout, type and motion (Apple Journal especially).
 
 ## Photos, voice and dictation
@@ -111,3 +125,16 @@ New data (like habits) fits in as **a new column in the daily rows** (`src/insig
 ## Sample data
 
 On first launch, Cicada fills itself with a made-up 35-day month so the patterns have something to show. The "Your data" screen (You → Your data) switches between that and your own journal. To reset on a debug build: `adb shell run-as com.cicada.journal rm -f files/SQLite/cicada.db*`.
+
+## Mind map (replaces Patterns on You)
+
+The founder picked this on Board 7 (vault Decision 0020). The You fan is now Overview, Mind map, People, Growth. The screens are built on **sample data** from the Self Lab test build. Connecting the real model is the next job.
+
+- **The one seam:** `src/mindMap/mindMap.ts`. `useMindMap()` returns the last fitted model at once (no empty cards when the section opens); call `setMindMap(m)` after a refit. Keep the last model while refitting rather than clearing it. `null` only before the very first fit (breathing placeholders). `designTomorrow(ask)`, `askDays(query)` and `whatIf(sleepHours)` answer the three questions. Today they return `src/mindMap/sample.ts`. Replace their insides; no screen needs to change.
+- **The shapes:** `src/mindMap/types.ts`. Scores stay on the tag scale (-2..2). Links carry their outcome already worded with its direction ("more stress", "lower mood").
+- **No decimals on screen.** `src/mindMap/words.ts` turns numbers into words: strength (strong, clear, small), likely ranges ("likely okay to good"), ratios ("1 in 4"). Only "How it's fitted" shows a number: how much closer the model gets than the best simple guess, in percent. Please keep it that way.
+- **No badges without a reason.** "Early pattern" is the only one, for links still forming.
+- **Screens:** `src/components/mindmap/` (the section on You, the map, and the pages) and one route, `src/app/mind/[page].tsx` (`system`, `tomorrow`, `whatif`, `decide`, `ask`, `manual`, `loop`, `time`, `fitted`). A page opened from one of the three circles grows out of it and shrinks back carrying the circle's words (`MorphScreen` with a `face`, like a Journal card). A page opened from a list row slides in from the right (`via: 'slide'`, `SlideScreen`, Motion `push`: Android's own slide can't be sped up). The circles' drift pauses while a page is open so the page shrinks back onto the right spot.
+- **Not wired yet:** receipts in Your manual (`entryIds` are empty in the sample), "Not me" and "Try it for a week" only change the screen, "Use this plan" saves nothing. Cognitive navigator opens Your manual until it gets a page. Design tomorrow is now the first row in the list (the navy card is gone).
+- **What if** runs the model forward three days with tonight's sleep changed (sample numbers for now, through `whatIf`). **Decision lab** is real already: `src/mindMap/decide.ts` (tested) weighs your options from what you enter, after the Self Lab build's `compareDecisions`. It doesn't save anything yet.
+- The old `PatternsSection` is unused but kept. The sleep, steps and screen time graphs are still reachable from the Mind map list.

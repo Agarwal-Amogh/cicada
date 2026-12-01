@@ -34,7 +34,7 @@ function Side({ p, tint }: { p: Period; tint: string }) {
       accessibilityHint="Opens the entry this line is from"
       style={[styles.side, { backgroundColor: tint }]}>
       <Text style={[type.label, { color: colors.textSecondary }]}>{p.label.toUpperCase()}</Text>
-      <Text style={[look.bigTitle, { color: colors.text, fontSize: 22, lineHeight: 28 }]}>{p.feeling ? `${cap(p.feeling)}.` : 'Mixed.'}</Text>
+      <Text style={[look.bigTitle, { color: colors.text }]}>{p.feeling ? `${cap(p.feeling)}.` : 'Mixed.'}</Text>
       {p.quote && <Text style={[look.italic, { color: colors.textSecondary, fontSize: 15 }]}>“{p.quote.text}”</Text>}
     </PressableScale>
   );

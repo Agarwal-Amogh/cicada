@@ -37,6 +37,9 @@ const light = {
   /** Only for actions that destroy something for good. */
   danger: '#B3362B',
   onDanger: '#FFFFFF',
+  /** Mind map circles (Decision 0020). Emotion uses a mood shade; these two sit beside it. */
+  mindCognition: '#CDD3E4',
+  mindRhythm: '#DCCDB4',
 };
 
 const dark: typeof light = {
@@ -65,6 +68,8 @@ const dark: typeof light = {
   shadow: '#000000',
   danger: '#FF8A7F',
   onDanger: '#1A0503',
+  mindCognition: '#2E3756',
+  mindRhythm: '#3A3528',
 };
 
 export const palettes = { dark, light } as const;
@@ -101,11 +106,21 @@ export const fonts = {
   bold: 'Inter_700Bold',
   read: 'Newsreader_400Regular',
   readMedium: 'Newsreader_500Medium',
+  // The brand's display face (Decision 0015): big titles only, never body text.
+  display: 'Fraunces_600SemiBold',
+  // The "Cicada" wordmark.
+  wordmark: 'Fraunces_500Medium_Italic',
 } as const;
 
 // Type scale, after Apple's text styles. Entry text uses the reading face.
 export const type = {
-  largeTitle: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -0.4 },
+  /** Every page's title (Journal, Habits, a You section, Recently Deleted…): one size everywhere. */
+  // Fraunces' g, p and y reach about 1.23× the size below the top of the line, so
+  // a tighter line height cuts their tails off on Android.
+  largeTitle: { fontFamily: fonts.display, fontSize: 38, lineHeight: 48, letterSpacing: -0.2 },
+  /** The one short line under a page title. */
+  subtitle: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  /** A card's title ("Then & now.", "Your energy balance."). */
   title: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   headline: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 },
@@ -117,7 +132,7 @@ export const type = {
   caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6 },
   /** The big date on the calendar page. */
-  bigDate: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 80, letterSpacing: -3 },
+  bigDate: { fontFamily: fonts.display, fontSize: 76, lineHeight: 80, letterSpacing: -1.5 },
   /** Big numbers on You. */
   stat: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
 } as const;

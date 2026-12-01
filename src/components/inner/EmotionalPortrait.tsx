@@ -4,7 +4,7 @@ import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import type { EmotionalProfile } from '@/insights/explore/profile';
 import { fonts, radius, space, type, useColors } from '@/theme/tokens';
 
-import { cap, feelingColor, GOOD, HARD, look, ON_FEELING } from './look';
+import { cap, feelingColor, look, ON_FEELING } from './look';
 
 type Bubble = { label: string; share: number; r: number; x: number; y: number };
 const GAP = 6;
@@ -41,7 +41,8 @@ function pack(items: { label: string; share: number }[], width: number): { bubbl
 }
 
 // Your emotional portrait: the feelings on the most days as soft bubbles
-// (bigger = more days), then what lifts you and what weighs on you. A portrait
+// (bigger = more days). (What lifts you and what weighs on you were cut to
+// keep You calm, 2026-12-01.) A portrait
 // of the writing so far, never a type.
 export function EmotionalPortrait({ profile }: { profile: EmotionalProfile }) {
   const colors = useColors();
@@ -81,21 +82,6 @@ export function EmotionalPortrait({ profile }: { profile: EmotionalProfile }) {
           </View>
         ))}
       </View>
-      <View style={[styles.split, { borderColor: colors.line }]}>
-        <View style={styles.half}>
-          <Text style={[type.callout, { color: colors.textSecondary, fontFamily: fonts.regular }]}>What lifts you</Text>
-          <Text style={[styles.big, { color: GOOD }]}>{profile.lifts.length ? profile.lifts.map((l) => l.label).join(', ') : '—'}</Text>
-        </View>
-        <View style={styles.half}>
-          <Text style={[type.callout, { color: colors.textSecondary, fontFamily: fonts.regular }]}>What weighs on you</Text>
-          <Text style={[styles.big, { color: HARD }]}>{profile.weighs.length ? profile.weighs.map((l) => l.label).join(', ') : '—'}</Text>
-        </View>
-      </View>
-      {profile.recoveryDays !== null && (
-        <Text style={[type.caption, { color: colors.textSecondary }]}>
-          A hard spell usually passes in {profile.recoveryDays <= 1 ? 'about a day' : `about ${profile.recoveryDays} days`}.
-        </Text>
-      )}
       <Text style={[look.italic, { color: colors.textSecondary }]}>A portrait of your recent writing, not a definition of who you are.</Text>
     </View>
   );

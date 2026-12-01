@@ -36,7 +36,7 @@ export function PersonCard({ person }: { person: Relationship }) {
           <Text style={[styles.initial, { color: colors.text }]}>{person.person[0]?.toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[look.bigTitle, { color: colors.text, fontSize: 24, lineHeight: 30 }]}>{person.person}.</Text>
+          <Text style={[look.bigTitle, { color: colors.text }]}>{person.person}.</Text>
           <Text style={[type.callout, { color: colors.textSecondary, fontFamily: fonts.regular }]}>
             Mentioned in {person.entries} entries · since {shortDate(person.firstDay)}
           </Text>
