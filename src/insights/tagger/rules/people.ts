@@ -9,7 +9,12 @@ export const RELATIONS: Record<string, string> = {
 };
 // A capitalised word right after one of these, or right before one of the
 // second set (Hinglish: "Arjun ne", "Meera se"), is taken as a name.
-const CUE_BEFORE = new Set(['with', 'at', 'told', 'called', 'met', 'texted', 'and']);
+const CUE_BEFORE = new Set(['with', 'told', 'called', 'met', 'texted', 'and']);
+// "at" names a person only after a verb aimed at someone ("snapped at Arjun"), not a place ("dinner at Dominos").
+const AT_VERBS = new Set(['snapped', 'shouted', 'yelled', 'angry', 'mad', 'laughed', 'smiled', 'screamed', 'annoyed', 'irritated']);
+// At the start of a sentence any noun is capitalised, so only a strong cue counts there
+// ("Arjun ne", "Kavya told", "Riya and I"); "College se", "Lecture got" are not people.
+const STRONG_AFTER = new Set(['ne', 'said', 'says', 'told', 'texted', 'called', 'posted', 'keeps', 'lent', 'didn']);
 const CUE_AFTER = new Set(['ne', 'se', 'ko', 'ke', 'ki', 'ka', 'pe', 'aur', 'bhaiya', 'di', 'said', 'says', 'texted', 'called', 'and', 'got', 'posted', 'keeps', 'lent']);
 const STOP = new Set([
   'i', 'im', 'me', 'my', 'we', 'he', 'she', 'they', 'it', 'the', 'a', 'an', 'this', 'that', 'then', 'but', 'so', 'also',
@@ -18,9 +23,14 @@ const STOP = new Set([
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
   'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
   'instagram', 'youtube', 'twitter', 'whatsapp', 'netflix', 'google',
+  'college', 'hostel', 'lecture', 'canteen', 'library', 'mess', 'campus', 'school', 'results', 'coffee', 'maggi',
+  'dinner', 'lunch', 'breakfast', 'gym', 'metro', 'exam', 'office', 'home', 'ghar',
 ]);
 const VOCAB = new Set([...EMOTIONS, ...TRIGGERS].flatMap((v) => [v.word, ...v.synonyms]));
 const MAX = 5;
+
+/** A word that could be a person's name (capitalised, not a common word, relation or feeling). */
+const nameLike = (t: string) => /^[A-Z][a-z]{1,}$/.test(t) && !STOP.has(t.toLowerCase()) && !RELATIONS[t.toLowerCase()] && !VOCAB.has(t.toLowerCase());
 
 /** People an entry mentions: known names, relations, and new names after cue words. */
 export function people(text: string, knownPeople: string[]): string[] {
@@ -28,18 +38,34 @@ export function people(text: string, knownPeople: string[]): string[] {
   const add = (name: string) => {
     if (out.length < MAX && !out.some((n) => n.toLowerCase() === name.toLowerCase())) out.push(name);
   };
-  const raw = text.split(/[^A-Za-z]+/).filter(Boolean);
+  // Words, with a flag for the first word of each sentence.
+  const raw: string[] = [];
+  const sentenceStart: boolean[] = [];
+  let atStart = true;
+  for (const part of text.match(/[A-Za-z]+|[.!?\n]+/g) ?? []) {
+    if (/^[.!?\n]+$/.test(part)) {
+      atStart = true;
+      continue;
+    }
+    raw.push(part);
+    sentenceStart.push(atStart);
+    atStart = false;
+  }
   const lower = raw.map((t) => t.toLowerCase());
 
+  // A remembered "name" that is really a common word ("College") is ignored.
   for (const name of knownPeople) {
-    if (lower.includes(name.toLowerCase())) add(name);
+    const l = name.toLowerCase();
+    if (!STOP.has(l) && !VOCAB.has(l) && lower.includes(l)) add(name);
   }
   for (const t of lower) if (RELATIONS[t]) add(RELATIONS[t]);
   raw.forEach((t, i) => {
-    const l = lower[i];
-    if (!/^[A-Z][a-z]{1,}$/.test(t) || STOP.has(l) || RELATIONS[l] || VOCAB.has(l)) return;
-    const before = i > 0 && CUE_BEFORE.has(lower[i - 1]);
-    const after = i + 1 < lower.length && CUE_AFTER.has(lower[i + 1]);
+    if (!nameLike(t)) return;
+    const prev = sentenceStart[i] ? undefined : lower[i - 1];
+    const next = lower[i + 1];
+    const andName = next === 'and' && (lower[i + 2] === 'i' || (raw[i + 2] !== undefined && nameLike(raw[i + 2])));
+    const before = prev !== undefined && (CUE_BEFORE.has(prev) || (prev === 'at' && AT_VERBS.has(lower[i - 2])));
+    const after = sentenceStart[i] ? STRONG_AFTER.has(next) || andName : CUE_AFTER.has(next);
     if (before || after) add(t);
   });
   return out;

@@ -14,6 +14,12 @@ describe('rulesTagger', () => {
     });
   });
 
+  it("a remembered false name doesn't hide the writer's own feelings (review fix)", async () => {
+    const t = await rulesTagger.tag('college felt boring', ['College']);
+    expect(t?.emotions).toContain('bored');
+    expect(t?.people).toEqual([]);
+  });
+
   it('is neutral for empty, whitespace and emoji-only text (Review Focus 1)', async () => {
     for (const text of ['', '   \n ', '😀🎉']) {
       expect(await rulesTagger.tag(text, [])).toEqual({ mood: 0, energy: 0, emotions: [], triggers: [], people: [] });
