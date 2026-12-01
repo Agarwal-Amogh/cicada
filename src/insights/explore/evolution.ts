@@ -101,3 +101,86 @@ export function evolution(entries: EntryWithTags[], from: DayKey, to: DayKey): E
     newThemes,
   };
 }
+
+// ---------- then and now ----------
+
+const MIN_PERIOD_DAYS = 6;
+const QUOTE = 90;
+
+export type Period = {
+  label: string;
+  from: DayKey;
+  to: DayKey;
+  writtenDays: number;
+  mood: number | null;
+  /** The feeling on the most days, and a real line from an entry that had it. */
+  feeling: string | null;
+  quote: { entryId: string; text: string } | null;
+};
+export type ThenAndNow = {
+  then: Period;
+  now: Period;
+  /** Each written day's mood across both periods, oldest first, for the line between them. */
+  line: { day: DayKey; mood: number }[];
+  /** One sentence on what changed, or null when nothing changed clearly. */
+  sentence: string | null;
+} | null;
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthName = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1];
+
+function firstSentence(text: string): string {
+  const s = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s/)[0];
+  return s.length > QUOTE ? `${s.slice(0, QUOTE).replace(/\s+\S*$/, '')}…` : s;
+}
+
+function period(label: string, es: EntryWithTags[]): Period {
+  const days = [...new Set(es.map((e) => e.day))].sort();
+  const counts = new Map<string, Set<DayKey>>();
+  for (const e of es) for (const m of e.tags!.emotions) counts.set(m, (counts.get(m) ?? new Set()).add(e.day));
+  const feeling = [...counts].sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+  const withIt = feeling ? es.filter((e) => e.tags!.emotions.includes(feeling)) : [];
+  const q = withIt.sort((a, b) => a.body.length - b.body.length)[0];
+  const m = mean(es.map((e) => e.tags!.mood));
+  return { label, from: days[0], to: days[days.length - 1], writtenDays: days.length, mood: m === null ? null : round1(m), feeling, quote: q ? { entryId: q.id, text: firstSentence(q.body) } : null };
+}
+
+/**
+ * Two moments side by side: the first and latest month with enough writing, or, with only one
+ * month, its earlier and later halves. Null until each side has six written days.
+ */
+export function thenAndNow(entries: EntryWithTags[], from: DayKey, to: DayKey): ThenAndNow {
+  const tagged = entries.filter((e) => isJournal(e) && e.tags && e.day >= from && e.day <= to).sort((a, b) => a.day.localeCompare(b.day));
+  const byMonth = new Map<string, EntryWithTags[]>();
+  for (const e of tagged) byMonth.set(e.day.slice(0, 7), [...(byMonth.get(e.day.slice(0, 7)) ?? []), e]);
+  const months = [...byMonth.keys()].sort().filter((m) => new Set(byMonth.get(m)!.map((e) => e.day)).size >= MIN_PERIOD_DAYS);
+  let a: EntryWithTags[];
+  let b: EntryWithTags[];
+  let labels: [string, string];
+  if (months.length >= 2) {
+    a = byMonth.get(months[0])!;
+    b = byMonth.get(months[months.length - 1])!;
+    labels = [monthName(months[0]), monthName(months[months.length - 1])];
+  } else {
+    const days = [...new Set(tagged.map((e) => e.day))];
+    if (days.length < MIN_PERIOD_DAYS * 2) return null;
+    const cut = days[Math.floor(days.length / 2)];
+    a = tagged.filter((e) => e.day < cut);
+    b = tagged.filter((e) => e.day >= cut);
+    const same = a[0].day.slice(0, 7) === b[b.length - 1].day.slice(0, 7);
+    labels = same ? [`Early ${monthName(a[0].day)}`, `Late ${monthName(b[0].day)}`] : [monthName(a[0].day), monthName(b[b.length - 1].day)];
+  }
+  const then = period(labels[0], a);
+  const now = period(labels[1], b);
+  const sit = shifts(shares(a, (e) => e.tags!.triggers, then.writtenDays), shares(b, (e) => e.tags!.triggers, now.writtenDays));
+  const feel = shifts(shares(a, (e) => e.tags!.emotions, then.writtenDays), shares(b, (e) => e.tags!.emotions, now.writtenDays));
+  const more = sit.grew[0]?.value ?? null;
+  const less = sit.faded[0]?.value ?? null;
+  let sentence: string | null = null;
+  if (more && less) sentence = `You're writing more about ${more} and less about ${less}.`;
+  else if (more) sentence = `You're writing more about ${more} lately.`;
+  else if (less) sentence = `You're writing less about ${less} lately.`;
+  else if (feel.grew[0]) sentence = `You feel ${feel.grew[0].value} more often lately.`;
+  const line = [...new Set(tagged.map((e) => e.day))].map((day) => ({ day, mood: round1(mean(tagged.filter((e) => e.day === day).map((e) => e.tags!.mood))!) }));
+  return { then, now, line, sentence };
+}

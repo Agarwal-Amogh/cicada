@@ -54,27 +54,52 @@ export function phrasesOf(text: string, people: Set<string> = new Set()): Set<st
   return out;
 }
 
+const IRREGULAR: Record<string, string> = { ran: 'run', slept: 'sleep', went: 'go', gone: 'go', ate: 'eat', wrote: 'write', written: 'write', studied: 'study', studies: 'study' };
+
+/** Folds forms of one word together ("ran", "runs", "running" -> "run"), so a topic is counted once. */
+export function stem(word: string): string {
+  if (IRREGULAR[word]) return IRREGULAR[word];
+  let w = word;
+  if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us')) w = w.slice(0, -1);
+  if (w !== word && /([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1); // running -> runn -> run
+  return w;
+}
+const keyOf = (phrase: string) => phrase.split(' ').map(stem).join(' ');
+
 export function repeatedThemes(entries: EntryWithTags[], from: DayKey, to: DayKey): Theme[] {
   const inRange = entries.filter((e) => e.day >= from && e.day <= to).sort((a, b) => a.day.localeCompare(b.day));
   const people = new Set(inRange.flatMap((e) => e.tags?.people ?? []).flatMap((p) => p.toLowerCase().split(' ')));
   const seen = new Map<string, { days: Set<DayKey>; entryIds: string[] }>();
+  // Each folded key remembers how it was actually written, so the most used spelling is shown.
+  const spellings = new Map<string, Map<string, number>>();
   for (const e of inRange) {
+    const keys = new Set<string>();
     for (const p of phrasesOf([e.title, e.body].filter(Boolean).join('. '), people)) {
-      const s = seen.get(p) ?? { days: new Set<DayKey>(), entryIds: [] };
+      const k = keyOf(p);
+      const sp = spellings.get(k) ?? new Map<string, number>();
+      sp.set(p, (sp.get(p) ?? 0) + 1);
+      spellings.set(k, sp);
+      keys.add(k);
+    }
+    for (const k of keys) {
+      const s = seen.get(k) ?? { days: new Set<DayKey>(), entryIds: [] };
       s.days.add(e.day);
       s.entryIds.push(e.id);
-      seen.set(p, s);
+      seen.set(k, s);
     }
   }
+  const shown = (k: string) => [...(spellings.get(k) ?? new Map([[k, 1]]))].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
   const strong = [...seen].filter(([, s]) => s.days.size >= MIN_DAYS);
   const pairs = strong.filter(([p]) => p.includes(' '));
   // A word is dropped when a phrase containing it comes up almost as often ("hostel" inside "hostel food").
   const themes = strong.filter(([p, s]) => p.includes(' ') || !pairs.some(([q, t]) => q.split(' ').includes(p) && t.days.size >= 0.7 * s.days.size));
   const recentFrom = addDays(to, -6);
   return themes
-    .map(([phrase, s]) => {
+    .map(([key, s]) => {
       const days = [...s.days].sort();
-      return { phrase, days: days.length, entryIds: s.entryIds, firstDay: days[0], lastDay: days[days.length - 1], recent: days[days.length - 1] >= recentFrom };
+      return { phrase: shown(key), days: days.length, entryIds: s.entryIds, firstDay: days[0], lastDay: days[days.length - 1], recent: days[days.length - 1] >= recentFrom };
     })
     .sort((a, b) => b.days - a.days || Number(b.phrase.includes(' ')) - Number(a.phrase.includes(' ')) || a.phrase.localeCompare(b.phrase))
     .slice(0, MAX);
