@@ -4,8 +4,8 @@ import { plan } from '@/data/seed/plan';
 import { EMOTIONS, EMOTION_WORDS, TRIGGERS, TRIGGER_WORDS, toEmotion, toTrigger } from './vocabulary';
 
 describe('vocabulary', () => {
-  it('has 24 emotions and 15 triggers', () => {
-    expect(EMOTION_WORDS).toHaveLength(24);
+  it('has 32 emotions and 15 triggers', () => {
+    expect(EMOTION_WORDS).toHaveLength(32);
     expect(TRIGGER_WORDS).toHaveLength(15);
   });
 
@@ -25,6 +25,24 @@ describe('vocabulary', () => {
     expect(toTrigger('insta')).toBe('social media');
     expect(toEmotion('purple')).toBeNull();
     expect(toTrigger('purple')).toBeNull();
+  });
+
+  it('adds the 8 families from the emotion taxonomy, with their words as synonyms', () => {
+    for (const w of ['jealous', 'scared', 'confident', 'ashamed', 'confused', 'surprised', 'hurt', 'nostalgic']) {
+      expect(EMOTION_WORDS).toContain(w);
+    }
+    expect(toEmotion('envious')).toBe('jealous');
+    expect(toEmotion('jalan')).toBe('jealous');
+    expect(toEmotion('terrified')).toBe('scared');
+    expect(toEmotion('embarrassed')).toBe('ashamed');
+    expect(toEmotion('sharminda')).toBe('ashamed');
+    expect(toEmotion('heartbroken')).toBe('hurt');
+    expect(toEmotion('bura laga')).toBe('hurt');
+    expect(toEmotion('homesick')).toBe('lonely');
+    expect(toEmotion('resentful')).toBe('angry');
+    expect(toEmotion('serene')).toBe('calm');
+    expect(toEmotion('delighted')).toBe('happy');
+    expect(toEmotion('determined')).toBe('motivated');
   });
 
   it('gives each synonym one emotion and one trigger at most', () => {
