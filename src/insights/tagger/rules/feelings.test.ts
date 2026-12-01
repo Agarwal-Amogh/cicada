@@ -60,10 +60,25 @@ describe('feelings', () => {
   });
 
   it('stops negation at the end of a sentence or clause', () => {
-    const f = feelings('aaj bilkul bhi stressed nahi hun, exams khatam');
+    const f = feelings('aaj bilkul bhi stressed nahi hun, exam kal hai');
     expect(f.emotions).not.toContain('stressed');
     expect(f.triggers).toEqual(['exam']);
     expect(feelings('Not lonely. Happy today').emotions).toEqual(['happy']);
+  });
+
+  it("doesn't count a trigger that is over or brushed aside", () => {
+    expect(feelings('Happy and calm despite the exams.').triggers).toEqual([]);
+    expect(feelings('Exams finally done! Relieved.').triggers).toEqual([]);
+    expect(feelings('exams khatam, ab chill').triggers).toEqual([]);
+    expect(feelings('Finished the OS assignment early. Relaxed.').triggers).toEqual([]);
+    expect(feelings('Deadline is over, finally').triggers).toEqual([]);
+  });
+
+  it('still counts a trigger that is coming up or weighing on the writer', () => {
+    expect(feelings('Midsem tomorrow. Bahut tension hai').triggers).toEqual(['exam']);
+    expect(feelings('Last exam tomorrow, endsem paper').triggers).toEqual(['exam']);
+    expect(feelings('Up till 3 scrolling after the exam. Drained').triggers).toContain('exam');
+    expect(feelings('Two deadlines on Friday and I am so anxious').triggers).toEqual(['deadline']);
   });
 
   it('drops negated triggers', () => {

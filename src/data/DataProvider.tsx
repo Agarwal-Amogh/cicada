@@ -2,13 +2,16 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 
 import { addDays, dayKey } from '@/domain/dates';
 import { purgeCutoff } from '@/domain/recentlyDeleted';
+import { hideSealed } from '@/domain/entryKinds';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 import type { HabitInput } from '@/insights/dailyRows';
 import { backfillTags } from '@/insights/tagger/runTagger';
 
 import { phoneSignalSource } from './phone/phoneSource';
 import { seedHabitsIfMissing, seedIfEmpty } from './seed/seedStore';
-import { openSqliteStore } from './sqliteStore';
+import { deleteAllJournalExports } from './export';
+import { deleteAllPhotos } from './photos';
+import { eraseAllData, openSqliteStore } from './sqliteStore';
 import { type JournalStore, syncSignals } from './store';
 
 /** What Cicada is showing: the sample month, or the user's own journal and phone data. */
@@ -28,6 +31,11 @@ type Data = {
   syncPhone: () => Promise<void>;
   /** Clears everything and switches mode. */
   switchMode: (mode: DataMode) => Promise<void>;
+  /**
+   * Erases everything for good: the database, its tags and insights, and its encryption key
+   * (see eraseAllData). Cicada then starts an empty journal of the user's own.
+   */
+  eraseEverything: () => Promise<void>;
 };
 
 const DataContext = createContext<Data>({
@@ -38,6 +46,7 @@ const DataContext = createContext<Data>({
   changed: () => {},
   syncPhone: async () => {},
   switchMode: async () => {},
+  eraseEverything: async () => {},
 });
 
 /** Opens the encrypted store once; fills it with the sample month, or syncs the phone. */
@@ -57,6 +66,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let live = true;
     (async () => {
       try {
+        // A plain-text export left behind by an interrupted share never outlives the next start.
+        try {
+          deleteAllJournalExports();
+        } catch {}
         const s = await openSqliteStore();
         // Entries in Recently Deleted for over 30 days go for good.
         await s.purgeDeletedBefore(purgeCutoff(Date.now()));
@@ -102,8 +115,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [store, sync, changed],
   );
 
+  const eraseEverything = useCallback(async () => {
+    setStore(null);
+    deleteAllJournalExports();
+    deleteAllPhotos(); // photo files live outside the encrypted database
+    await eraseAllData();
+    const fresh = await openSqliteStore();
+    // Own journal, so the sample month isn't added back into the fresh database.
+    await fresh.setMeta(MODE, 'mine');
+    setMode('mine');
+    setStore(fresh);
+    changed();
+  }, [changed]);
+
   return (
-    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode }}>
+    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode, eraseEverything }}>
       {children}
     </DataContext.Provider>
   );
@@ -113,14 +139,14 @@ export function useData() {
   return useContext(DataContext);
 }
 
-/** All entries, newest first. Null until the store is open. */
+/** All entries, newest first, with letters to the future self blanked until they open. Null until the store is open. */
 export function useEntries(): EntryWithTags[] | null {
   const { store, version } = useData();
   const [entries, setEntries] = useState<EntryWithTags[] | null>(null);
   useEffect(() => {
     if (!store) return;
     let live = true;
-    store.listEntries().then((e) => live && setEntries(e));
+    store.listEntries().then((e) => live && setEntries(hideSealed(e, dayKey(new Date()))));
     return () => {
       live = false;
     };

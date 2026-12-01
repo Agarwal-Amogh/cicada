@@ -21,7 +21,7 @@ CPU only. Date: 2026-12-01.
 | Mood exact / within 1 | 44% / 92% | 68% / 92% | **68% / 92%** |
 | Energy exact / within 1 | 50% / 88% | 48% / 92% | **48% / 92%** |
 | Emotions P / R / F1 | 83% / 28% / 42% | 28% / 44% / 34% | **83% / 28% / 42%** |
-| Triggers P / R / F1 | 83% / 65% / 73% | 27% / 48% / 34% | **83% / 65% / 73%** |
+| Triggers P / R / F1 | 83% / 63% / 72% | 27% / 48% / 34% | **83% / 63% / 72%** |
 | People P / R / F1 | 100% / 90% / 95% | 78% / 72% / 75% | **100% / 90% / 95%** |
 
 Speed: 1.77 s per entry, 0 entries without an answer; the model loads (with its SHA-256 check) in 1.9 s.
@@ -33,12 +33,12 @@ Speed: 1.77 s per entry, 0 entries without an answer; the model loads (with its 
 | Mood exact / within 1 | 55% / 92% | 63% / 87% | 64% / 88% |
 | Energy exact / within 1 | 55% / 92% | 58% / 95% | 58% / 95% |
 | Emotions F1 (precision) | 61% (88%) | 44% (37%) | 61% (88%) |
-| Triggers F1 | 83% | 33% | 83% |
+| Triggers F1 | 82% | 33% | 82% |
 | People F1 | 94% | 74% | 94% |
 
 ## After the final code review
 
-The review fixes changed one rules score: people F1 is 95% on the held-out set (was 96%; precision still 100%), because a capitalised word at the start of a sentence now needs a strong cue ("Arjun ne", "Kavya told") before it counts as a name. Every other rules score is unchanged (Jest, `eval/score.test.ts`). Gemma's numbers are unaffected.
+The review fixes changed one rules score: people F1 is 95% on the held-out set (was 96%; precision still 100%), because a capitalised word at the start of a sentence now needs a strong cue ("Arjun ne", "Kavya told") before it counts as a name. A later fix stopped counting a trigger that is over or brushed aside ("exams finally done", "despite the exams"), so exam stress shows up as a pattern instead of being diluted by relieved days; held-out triggers F1 is 72% (was 73%) because the gold set labels finished exams as triggers. Every other rules score is unchanged (Jest, `eval/score.test.ts`). Gemma's numbers are unaffected.
 
 ## Reading the numbers
 

@@ -43,3 +43,9 @@ export function deletePhotoFile(uri: string): void {
   const f = new File(uri);
   if (f.exists) f.delete();
 }
+
+/** Removes every entry's photos (used by "erase everything"). */
+export function deleteAllPhotos(): void {
+  const dir = new Directory(Paths.document, 'photos');
+  if (dir.exists) dir.delete();
+}

@@ -2,7 +2,9 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 
-import type { DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
+import { dayKey } from '@/domain/dates';
+import { checkKindFields, hideSealed } from '@/domain/entryKinds';
+import type { DayKey, DaySignals, Entry, EntryKind, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
 
 import type { JournalStore } from './store';
 
@@ -75,6 +77,16 @@ const MIGRATIONS = [
   ALTER TABLE entries ADD COLUMN deleted_at INTEGER;
   CREATE INDEX entries_deleted ON entries(deleted_at);
   `,
+  // 4: kinds of writing besides the journal (dreams, decisions, letters to the future self).
+  // A side table, so ordinary entries need no row and no change.
+  `
+  CREATE TABLE entry_kinds (
+    entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('dream', 'decision', 'letter')),
+    reveal_on TEXT,
+    follows_up TEXT REFERENCES entries(id) ON DELETE SET NULL
+  );
+  `,
 ];
 
 /** The database key lives in the phone's secure storage, made once. */
@@ -100,6 +112,28 @@ export function openSqliteStore(): Promise<JournalStore> {
     throw e;
   });
   return opening;
+}
+
+/**
+ * Erases everything Cicada keeps on the phone: closes the database, destroys its
+ * key, then deletes the database file and its -wal/-shm/-journal side files. The
+ * key goes first, so even if a file survived it could never be read again. The
+ * next openSqliteStore() starts a new, empty database with a new key.
+ */
+export async function eraseAllData(): Promise<void> {
+  const open = opening;
+  opening = null;
+  if (open) {
+    const store = await open.catch(() => null);
+    if (store instanceof SqliteStore) await store.close();
+  }
+  await SecureStore.deleteItemAsync(KEY_NAME);
+  try {
+    await SQLite.deleteDatabaseAsync(DB_NAME);
+  } catch (e) {
+    // No database file is fine (already erased). Anything else is reported; the data is unreadable anyway.
+    if (!/not ?found/i.test(String(e))) throw e;
+  }
 }
 
 async function open(): Promise<JournalStore> {
@@ -130,6 +164,9 @@ type EntryRow = {
   mood: number | null;
   source: Entry['source'];
   deleted_at: number | null;
+  k_kind: Exclude<EntryKind, 'journal'> | null;
+  k_reveal_on: string | null;
+  k_follows_up: string | null;
   t_mood: number | null;
   t_energy: number | null;
   t_emotions: string | null;
@@ -157,15 +194,22 @@ type DayRow = {
 class SqliteStore implements JournalStore {
   constructor(private db: SQLite.SQLiteDatabase) {}
 
+  /** Used only by eraseAllData: the file can't be deleted while it's open. */
+  close(): Promise<void> {
+    return this.db.closeAsync();
+  }
+
   private async queryEntries(where: string, order: string, ...params: (string | number)[]): Promise<EntryWithTags[]> {
     const rows = await this.db.getAllAsync<EntryRow>(
       `SELECT e.*, t.mood AS t_mood, t.energy AS t_energy, t.emotions AS t_emotions,
-              t.triggers AS t_triggers, t.people AS t_people, t.tagger AS t_tagger
-       FROM entries e LEFT JOIN tags t ON t.entry_id = e.id
+              t.triggers AS t_triggers, t.people AS t_people, t.tagger AS t_tagger,
+              k.kind AS k_kind, k.reveal_on AS k_reveal_on, k.follows_up AS k_follows_up
+       FROM entries e LEFT JOIN tags t ON t.entry_id = e.id LEFT JOIN entry_kinds k ON k.entry_id = e.id
        WHERE ${where} ORDER BY ${order}`,
       ...params,
     );
-    return rows.map((r) => ({
+    // Letters to the future self come out blank until their day, on every path (list, reader, editor, export).
+    return hideSealed(rows.map((r) => ({
       id: r.id,
       createdAt: r.created_at,
       day: r.day,
@@ -174,6 +218,7 @@ class SqliteStore implements JournalStore {
       mood: r.mood,
       source: r.source,
       deletedAt: r.deleted_at,
+      ...(r.k_kind ? { kind: r.k_kind, revealOn: r.k_reveal_on, followsUp: r.k_follows_up } : {}),
       tags:
         r.t_tagger === null
           ? null
@@ -185,7 +230,7 @@ class SqliteStore implements JournalStore {
               people: JSON.parse(r.t_people ?? '[]'),
               tagger: r.t_tagger,
             },
-    }));
+    })), dayKey(new Date()));
   }
 
   listEntries(): Promise<EntryWithTags[]> {
@@ -219,13 +264,31 @@ class SqliteStore implements JournalStore {
   }
 
   async addEntry(e: Entry) {
+    const k = checkKindFields(e); // throws before anything is written
     await this.db.runAsync(
       'INSERT INTO entries (id, created_at, day, title, body, mood, source) VALUES (?, ?, ?, ?, ?, ?, ?)',
       e.id, e.createdAt, e.day, e.title, e.body, e.mood, e.source,
     );
+    if (k.kind === 'journal') return;
+    try {
+      await this.db.runAsync(
+        'INSERT INTO entry_kinds (entry_id, kind, reveal_on, follows_up) VALUES (?, ?, ?, ?)',
+        e.id, k.kind, k.revealOn, k.followsUp,
+      );
+    } catch (err) {
+      // Never leave a letter stored as an open journal entry.
+      await this.db.runAsync('DELETE FROM entries WHERE id = ?', e.id);
+      throw err;
+    }
   }
 
   async updateEntry(id: string, c: Pick<Entry, 'title' | 'body' | 'mood'>) {
+    // A sealed letter is read back blank, so saving it from the editor would wipe the real letter.
+    const sealed = await this.db.getFirstAsync<{ n: number }>(
+      "SELECT 1 AS n FROM entry_kinds WHERE entry_id = ? AND kind = 'letter' AND reveal_on > ?",
+      id, dayKey(new Date()),
+    );
+    if (sealed) throw new Error('this letter is sealed until its opening day');
     await this.db.runAsync('UPDATE entries SET title = ?, body = ?, mood = ? WHERE id = ?', c.title, c.body, c.mood, id);
   }
 
@@ -315,7 +378,7 @@ class SqliteStore implements JournalStore {
 
   async clearAll() {
     await this.db.execAsync(
-      'DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
+      'DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entry_kinds; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
     );
   }
 
