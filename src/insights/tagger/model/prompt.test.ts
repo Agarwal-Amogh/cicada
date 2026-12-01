@@ -9,6 +9,18 @@ import { buildMessages, EXAMPLES, MAX_ENTRY_CHARS, parseModelOutput, TAG_SCHEMA 
 const all = (text: string, people: string[] = []) => buildMessages(text, people).map((m) => m.content).join('\n');
 
 describe('buildMessages', () => {
+  it("puts the user's similar corrected entries first as worked examples, fixed ones filling the rest", () => {
+    const mine = { text: 'viva kal hai, bahut tension', expected: { mood: -1, energy: 0, emotions: ['stressed'], triggers: ['exam'], people: [] } };
+    const msgs = buildMessages('viva parso hai', [], [mine]);
+    expect(msgs[1]).toEqual({ role: 'user', content: 'Entry:\nviva kal hai, bahut tension' });
+    expect(msgs[2]).toEqual({ role: 'assistant', content: JSON.stringify(mine.expected) });
+    // 1 memory example + 3 fixed = 4 worked examples, then the entry.
+    expect(msgs.filter((m) => m.role === 'assistant')).toHaveLength(4);
+    expect(msgs.at(-1)).toEqual({ role: 'user', content: 'Entry:\nviva parso hai' });
+  });
+  it('uses only the fixed examples when there is no memory', () => {
+    expect(buildMessages('x', []).filter((m) => m.role === 'assistant')).toHaveLength(EXAMPLES.length);
+  });
   it('lists every emotion and trigger word', () => {
     const p = all('hello');
     for (const w of [...EMOTION_WORDS, ...TRIGGER_WORDS]) expect(p).toContain(w);

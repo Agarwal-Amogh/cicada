@@ -4,6 +4,7 @@ import { initLlama, type LlamaContext } from 'llama.rn';
 import type { TagFields, Tagger } from '../types';
 import { MODEL_NAME, MODEL_PATH, MODEL_SHA256, N_CTX, N_PREDICT } from './config';
 import { isModelFileTrusted } from './integrity';
+import { type TagMemory, memoryExamples } from '../memory';
 import { buildMessages, parseModelOutput, TAG_SCHEMA } from './prompt';
 
 export type ModelLoad = { tagger: Tagger | null; reason: string };
@@ -35,17 +36,17 @@ export function makeTagger(
   settleMs = SETTLE_MS,
 ): Tagger {
   let queue: Promise<unknown> = Promise.resolve();
-  const run = async (text: string, knownPeople: string[]) => {
+  const run = async (text: string, knownPeople: string[], memory?: TagMemory) => {
     const res = await ctx.completion({
-      messages: buildMessages(text, knownPeople),
+      messages: buildMessages(text, knownPeople, memory ? memoryExamples(memory, text) : []),
       n_predict: N_PREDICT,
       temperature: 0,
       response_format: { type: 'json_schema', json_schema: { strict: true, schema: TAG_SCHEMA } },
     });
     return parseModelOutput(res.text) as Partial<TagFields> | null;
   };
-  const runWithDeadline = async (text: string, knownPeople: string[]) => {
-    const job = run(text, knownPeople);
+  const runWithDeadline = async (text: string, knownPeople: string[], memory?: TagMemory) => {
+    const job = run(text, knownPeople, memory);
     const deadline = later(deadlineMs, TIMED_OUT);
     const first = await Promise.race([job, deadline.promise]).finally(deadline.cancel);
     if (first !== TIMED_OUT) return first;
@@ -56,8 +57,8 @@ export function makeTagger(
   };
   return {
     name: MODEL_NAME,
-    tag(text, knownPeople) {
-      const next = queue.then(() => runWithDeadline(text, knownPeople)).catch(() => null);
+    tag(text, knownPeople, memory) {
+      const next = queue.then(() => runWithDeadline(text, knownPeople, memory)).catch(() => null);
       queue = next;
       return next;
     },

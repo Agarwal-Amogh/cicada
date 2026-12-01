@@ -1,3 +1,4 @@
+import type { MemoryExample } from '../memory';
 import type { TagFields } from '../types';
 import { EMOTION_WORDS, TRIGGER_WORDS } from '../vocabulary';
 
@@ -52,11 +53,19 @@ function userTurn(text: string, knownPeople: string[]): string {
   return `${hint}Entry:\n${entry}`;
 }
 
-/** The chat sent to the model: instructions, the worked examples, then the entry. */
-export function buildMessages(text: string, knownPeople: string[]): ChatMessage[] {
+/**
+ * The chat sent to the model: instructions, the worked examples, then the entry. The user's own
+ * similar corrected entries (correction memory) come first; the fixed examples fill the rest. Past
+ * entries are the user's text, so they stay in user turns, never in the system instructions.
+ */
+export function buildMessages(text: string, knownPeople: string[], memory: MemoryExample[] = []): ChatMessage[] {
+  const examples = [
+    ...memory.map((m) => ({ text: m.text, knownPeople: [] as string[], expected: m.expected })),
+    ...EXAMPLES.slice(0, Math.max(0, EXAMPLES.length - memory.length)),
+  ];
   return [
     { role: 'system', content: INSTRUCTIONS },
-    ...EXAMPLES.flatMap((ex): ChatMessage[] => [
+    ...examples.flatMap((ex): ChatMessage[] => [
       { role: 'user', content: userTurn(ex.text, ex.knownPeople) },
       { role: 'assistant', content: JSON.stringify(ex.expected) },
     ]),
