@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -30,6 +30,11 @@ import { fonts, radius, space, type, useColors } from '@/theme/tokens';
 
 const MAX_PHOTOS = 6;
 type Pane = 'none' | 'ideas' | 'format' | 'menu';
+const KINDS = [
+  { kind: 'dream', label: 'Log a dream' },
+  { kind: 'decision', label: 'Record a decision' },
+  { kind: 'letter', label: 'Letter to future me' },
+] as const;
 
 // Writing and editing (Decision 0013, the Board 4 mockup, after Apple
 // Journal). Top: back, Aa (formatting), ··· (the date, delete) and ✓. The
@@ -320,6 +325,22 @@ export default function WriteScreen() {
               </View>
             </View>
             <View style={[styles.hairM, { backgroundColor: colors.line }]} />
+            {/* Other kinds of writing (moved here from You's Growth section). */}
+            {!editing &&
+              KINDS.map((k) => (
+                <PressableScale
+                  key={k.kind}
+                  onPress={() => {
+                    setPane('none');
+                    router.replace(`/compose?kind=${k.kind}` as Href);
+                  }}
+                  accessibilityRole="button"
+                  style={styles.menuItem}>
+                  <Icon name="edit" color={colors.text} />
+                  <Text style={[styles.menuText, { color: colors.text }]}>{k.label}</Text>
+                </PressableScale>
+              ))}
+            {!editing && <View style={[styles.hairM, { backgroundColor: colors.line }]} />}
             <PressableScale
               onPress={() => {
                 setPane('none');

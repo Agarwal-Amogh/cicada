@@ -34,7 +34,6 @@ import {
   daysKept,
   moodLine,
   moodMix,
-  wordCount,
   writingSince,
 } from "@/insights/youStats";
 import {
@@ -99,8 +98,6 @@ export default function YouScreen() {
     [entries, lastWeekFrom],
   );
   const month = monthStart(today);
-  const thisMonth = (entries ?? []).filter((e) => e.day >= month).length;
-  const words = useMemo(() => wordCount(entries ?? []), [entries]);
   // Early in a month there is little to show, so the card looks back 30 days instead.
   const young = dayOfMonth(today) < 8;
   const mixFrom = young ? addDays(today, -29) : month;
@@ -259,44 +256,6 @@ export default function YouScreen() {
                   </View>
                 ))}
               </View>
-            </View>
-
-            <View
-              style={[
-                styles.card,
-                styles.trio,
-                { backgroundColor: colors.surface },
-              ]}
-            >
-              {[
-                { label: "Entries", value: entries?.length ?? 0 },
-                {
-                  label: "Words",
-                  value: words,
-                  format: (n: number) => n.toLocaleString("en-IN"),
-                },
-                { label: "This month", value: thisMonth },
-              ].map((s, i) => (
-                <View
-                  key={s.label}
-                  style={[
-                    styles.trioCell,
-                    i > 0 && {
-                      borderLeftWidth: StyleSheet.hairlineWidth,
-                      borderColor: colors.line,
-                    },
-                  ]}
-                >
-                  <CountUp
-                    value={s.value}
-                    format={s.format}
-                    style={[styles.trioValue, { color: colors.text }]}
-                  />
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>
-                    {s.label}
-                  </Text>
-                </View>
-              ))}
             </View>
 
             {entries && (

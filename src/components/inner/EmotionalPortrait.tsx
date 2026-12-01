@@ -82,11 +82,6 @@ export function EmotionalPortrait({ profile }: { profile: EmotionalProfile }) {
           </View>
         ))}
       </View>
-      {profile.recoveryDays !== null && (
-        <Text style={[type.caption, { color: colors.textSecondary }]}>
-          A hard spell usually passes in {profile.recoveryDays <= 1 ? 'about a day' : `about ${profile.recoveryDays} days`}.
-        </Text>
-      )}
       <Text style={[look.italic, { color: colors.textSecondary }]}>A portrait of your recent writing, not a definition of who you are.</Text>
     </View>
   );
