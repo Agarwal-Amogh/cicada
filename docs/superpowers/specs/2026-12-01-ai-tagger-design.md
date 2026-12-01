@@ -49,7 +49,7 @@ Shared files touched: `src/app/write.tsx` (call `runTagger` after `addEntry`), `
 
 ## 2. Vocabulary and the rule tagger
 
-**Emotions (22):** happy, calm, relieved, proud, grateful, hopeful, excited, energetic, motivated, focused, loved, anxious, stressed, overwhelmed, sad, lonely, disappointed, frustrated, irritated, angry, guilty, tired, exhausted, bored. Every emotion used by the sample month is in the list.
+**Emotions (24):** happy, calm, relieved, proud, grateful, hopeful, excited, energetic, motivated, focused, loved, anxious, stressed, overwhelmed, sad, lonely, disappointed, frustrated, irritated, angry, guilty, tired, exhausted, bored. Every emotion used by the sample month is in the list.
 
 **Triggers (15):** deadline, exam, late night, family, placements, noise, disagreement, money, health, social media, relationship, work, commute, comparison, travel. (Keeps `exam` and `deadline` separate, as the sample month does; the pattern finder already aliases them.)
 
