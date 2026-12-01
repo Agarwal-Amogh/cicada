@@ -78,6 +78,9 @@ And look at the change on a real phone, in dark mode at least.
   - A key in the bundle can be extracted from the APK. Fine for the demo only.
   - Release builds have no INTERNET permission (`plugins/with-release-hardening.js`), so ElevenLabs only works in development builds unless we agree to change that.
 - **Dictation** (`src/components/write/useDictation.ts`) runs on the phone only (`requiresOnDeviceRecognition`). If the phone has no offline model, it says so instead of going online.
+- **Formatting** (the Aa panel) is kept as light marks in the entry text: `**bold**`, `*italic*`, `__underline__`, `~~strike~~`, and `• `, `1. `, `> ` at a line start (`src/domain/richText.ts`). The reader draws them (`RichBody`); home cards, read-aloud and `plainText()` drop them. The tagger still sees the raw text.
+- **Editing an entry** uses `store.updateEntry(id, { title, body, mood })` (a small addition to `store.ts` / `sqliteStore.ts`), then re-tags.
+- **Checking screens with adb screenshots:** the privacy screen (FLAG_SECURE) makes them black. Put `EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE=1` in `app/.env.local` (git-ignored) and restart the dev server. Remove it when done.
 - New native packages: `expo-audio`, `expo-speech`, `expo-image-picker`, `expo-speech-recognition`. Rebuild the native app after pulling (`npx expo run:android`).
 
 ## The AI tagger
