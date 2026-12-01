@@ -19,7 +19,8 @@ describe('rhythmNote', () => {
     const rows = habitMonth(d(1), [walk, read], checks, d(5));
     expect(rhythmNote(rows, new Map())).toBe('Your steadiest habit was Read: 5 of 5 days.');
   });
-  it('says nothing without habits', () => {
+  it('says nothing without habits, or before there is anything true to say', () => {
     expect(rhythmNote([], new Map())).toBeNull();
+    expect(rhythmNote(habitMonth(d(1), [walk], [], d(1)), new Map())).toBeNull();
   });
 });

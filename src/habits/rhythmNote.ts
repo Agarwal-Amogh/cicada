@@ -25,7 +25,8 @@ export function rhythmNote(rows: HabitMonthRow[], moods: Map<DayKey, number>): s
       ? `On days you did ${best.name}, your entries were brighter.`
       : `On days you did ${best.name}, your entries were heavier.`;
   }
-  const steady = [...rows].filter((r) => r.tracked > 0).sort((a, b) => b.done / b.tracked - a.done / a.tracked)[0];
+  // Early in a month (or for an untouched habit) there is nothing true to say yet.
+  const steady = [...rows].filter((r) => r.tracked >= 5 && r.done > 0).sort((a, b) => b.done / b.tracked - a.done / a.tracked)[0];
   if (!steady) return null;
   return `Your steadiest habit was ${steady.habit.name}: ${steady.done} of ${steady.tracked} days.`;
 }
