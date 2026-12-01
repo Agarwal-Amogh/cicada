@@ -34,11 +34,11 @@ function window(tokens: string[], from: number, to: number) {
   return tokens.slice(Math.max(0, from), Math.max(0, to));
 }
 
-/**
- * Emotions, triggers, mood and energy from word lists, negation and intensity.
- * `others` are lower-case names of people the entry mentions, so their feelings aren't counted as the writer's.
- */
-export function feelings(text: string, others: string[] = []) {
+/** Which words in the entry led to a tag. */
+export type Evidence = { tag: string; words: string };
+
+/** One pass over the entry that yields the tags and the words behind each. */
+function analyse(text: string, others: string[]) {
   const tokens = normalise(text);
   const names = new Set(others.map((o) => o.toLowerCase()));
   const someoneElses = (start: number) => {
@@ -55,10 +55,11 @@ export function feelings(text: string, others: string[] = []) {
     window(tokens, start - 3, start).some((t) => NEG_BEFORE.has(t)) ||
     window(tokens, end, end + 2).some((t) => NEG_AFTER.has(t));
   const intense = (start: number) => window(tokens, start - 2, start).some((t) => INTENSIFIERS.has(t));
+  const words = (start: number, end: number) => tokens.slice(start, end).join(' ');
 
   let mood = 0;
   let energy = 0;
-  const emotions: string[] = [];
+  const emotions: Evidence[] = [];
   for (const m of findPhrases(tokens, emotionPhrases)) {
     if (someoneElses(m.start)) continue;
     const w = weights.get(m.value)!;
@@ -69,14 +70,29 @@ export function feelings(text: string, others: string[] = []) {
     }
     mood += w.mood * k;
     energy += w.energy * k;
-    if (!emotions.includes(m.value) && emotions.length < MAX) emotions.push(m.value);
+    if (!emotions.some((e) => e.tag === m.value) && emotions.length < MAX) emotions.push({ tag: m.value, words: words(m.start, m.end) });
   }
 
-  const triggers: string[] = [];
+  const triggers: Evidence[] = [];
   for (const m of findPhrases(tokens, triggerPhrases)) {
     if (negated(m.start, m.end)) continue;
-    if (!triggers.includes(m.value) && triggers.length < MAX) triggers.push(m.value);
+    if (!triggers.some((t) => t.tag === m.value) && triggers.length < MAX) triggers.push({ tag: m.value, words: words(m.start, m.end) });
   }
 
   return { mood: clamp(roundAway(mood)), energy: clamp(roundAway(energy)), emotions, triggers };
+}
+
+/**
+ * Emotions, triggers, mood and energy from word lists, negation and intensity.
+ * `others` are lower-case names of people the entry mentions, so their feelings aren't counted as the writer's.
+ */
+export function feelings(text: string, others: string[] = []) {
+  const a = analyse(text, others);
+  return { mood: a.mood, energy: a.energy, emotions: a.emotions.map((e) => e.tag), triggers: a.triggers.map((t) => t.tag) };
+}
+
+/** The words behind each emotion and trigger, so the app can show why it tagged an entry. Computed on demand; nothing extra is stored. */
+export function explain(text: string, others: string[] = []): { emotions: Evidence[]; triggers: Evidence[] } {
+  const a = analyse(text, others);
+  return { emotions: a.emotions, triggers: a.triggers };
 }

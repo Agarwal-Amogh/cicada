@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { feelings, roundAway } from './feelings';
+import { explain, feelings, roundAway } from './feelings';
 
 describe('feelings', () => {
   it('finds emotions and triggers', () => {
@@ -56,6 +56,18 @@ describe('feelings', () => {
     expect(f.emotions.length).toBeLessThanOrEqual(5);
     expect(new Set(f.emotions).size).toBe(f.emotions.length);
     expect(f.mood).toBe(-2);
+  });
+});
+
+describe('explain', () => {
+  it('says which words led to each emotion and trigger', () => {
+    expect(explain('Exam kal hai bahut tension. Studied with Kabir till 2', ['kabir'])).toEqual({
+      emotions: [{ tag: 'anxious', words: 'tension' }],
+      triggers: [{ tag: 'exam', words: 'exam' }, { tag: 'late night', words: 'till 2' }],
+    });
+  });
+  it('leaves out negated and other people\'s feelings, like the tags do', () => {
+    expect(explain('not happy. Arjun was angry', ['arjun'])).toEqual({ emotions: [], triggers: [] });
   });
 });
 
