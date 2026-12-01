@@ -78,6 +78,13 @@ export function LoopPage() {
     <MindPage title="Break the loop." blurb="What keeps following what in your days, and one small place to step in.">
       {!map ? (
         <Loading />
+      ) : !map.loop ? (
+        <Steps>
+          <MCard>
+            <CardTitle>No loop yet.</CardTitle>
+            <Note>Nothing in your entries keeps coming back round to itself so far. Cicada looks again as you write.</Note>
+          </MCard>
+        </Steps>
       ) : (
         <Steps>
           <MCard>

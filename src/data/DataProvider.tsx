@@ -49,6 +49,9 @@ const DataContext = createContext<Data>({
   eraseEverything: async () => {},
 });
 
+/** Set by the dev-only synthetic loader; cleared with the rest of the journal. */
+export const SYNTHETIC_META = 'selflab.synthetic';
+
 /** Opens the encrypted store once; fills it with the sample month, or syncs the phone. */
 export function DataProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<JournalStore | null>(null);
@@ -59,6 +62,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const sync = useCallback(async (s: JournalStore) => {
     const today = dayKey(new Date());
+    // A dev build holding the synthetic Self Lab journal keeps its made-up sleep and
+    // screen time; mixing in this phone's real data would break the planted equations.
+    if (__DEV__ && (await s.getMeta(SYNTHETIC_META))) return;
     await syncSignals(phoneSignalSource(), s, addDays(today, -(SYNC_DAYS - 1)), today);
   }, []);
 

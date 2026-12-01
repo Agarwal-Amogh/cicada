@@ -93,7 +93,8 @@ export type MindMap = {
   days: number;
   updated: DayKey;
   manual: ManualLine[];
-  loop: Loop;
+  /** Null until the journal has a loop of three things that keep following each other. */
+  loop: Loop | null;
   versions: Version[];
   moved: Moved | null;
   fit: Fit;

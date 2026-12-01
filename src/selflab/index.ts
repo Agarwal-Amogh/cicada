@@ -1,0 +1,24 @@
+// Self Lab public API. Screens import from here only.
+export { type Attention } from './attention';
+export { type Evolution } from './changepoint';
+export { decide, type DecisionResult, type Option, suggestWeights } from './decide';
+export { type Candidate, conditionsFor, type ConditionSet, type Design, design, type DesignRequest, type PlanStyle, type Target } from './design';
+export { type EnergyModel, TERM_LABEL } from './energy';
+export { type Equation } from './equations';
+export { type Graph, type GraphEdge, type GraphNode } from './graph';
+export { experimentResult, type Hypothesis } from './hypotheses';
+export { type Inertia } from './inertia';
+export { findLoops, type Link, type Loop, type Loops, tokenLabel } from './loops';
+export { type Momentum } from './momentum';
+export { type Concern, type Persistence } from './persistence';
+export { type PhaseSpace } from './phase';
+export { type RecoveryModel } from './recovery';
+export { rhythm, suitabilityAt, type TaskRhythm, WINDOWS } from './rhythm';
+export { parseQuery, search, type SearchResult } from './search';
+export { clock, ENGINE_VERSION, label, timeMachine, type ModuleCard, type Region, type RegionId, regionOf, selfLab, type SelfLab, type Statement, type Version } from './selfLab';
+export { type Band, compare, type DayPlan, sensitivity, simulate, type Simulation, typicalPlan } from './simulate';
+export { type Coefficient, type Evaluation, type StateModel } from './stateModel';
+export { demoEnd, generate, PLANTED } from './synthetic';
+export * from './types';
+export { type Experiment, useExperiments } from './useExperiments';
+export { useCorrections, useSelfLab } from './useSelfLab';
