@@ -42,6 +42,9 @@ describe('similar', () => {
   it('returns at most k results with scores between 0 and 1', () => {
     const r = similar(index, 'tension', 2);
     expect(r).toHaveLength(2);
-    for (const x of r) expect(x.score).toBeGreaterThan(0), expect(x.score).toBeLessThanOrEqual(1);
+    for (const x of r) {
+      expect(x.score).toBeGreaterThan(0);
+      expect(x.score).toBeLessThanOrEqual(1);
+    }
   });
 });
