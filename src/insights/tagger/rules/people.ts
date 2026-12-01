@@ -10,10 +10,11 @@ export const RELATIONS: Record<string, string> = {
 // A capitalised word right after one of these, or right before one of the
 // second set (Hinglish: "Arjun ne", "Meera se"), is taken as a name.
 const CUE_BEFORE = new Set(['with', 'at', 'told', 'called', 'met', 'texted', 'and']);
-const CUE_AFTER = new Set(['ne', 'se', 'ko', 'ke', 'ki', 'ka', 'said', 'says', 'texted', 'called', 'and']);
+const CUE_AFTER = new Set(['ne', 'se', 'ko', 'ke', 'ki', 'ka', 'pe', 'aur', 'bhaiya', 'di', 'said', 'says', 'texted', 'called', 'and', 'got', 'posted', 'keeps', 'lent']);
 const STOP = new Set([
   'i', 'im', 'me', 'my', 'we', 'he', 'she', 'they', 'it', 'the', 'a', 'an', 'this', 'that', 'then', 'but', 'so', 'also',
   'today', 'tonight', 'yesterday', 'tomorrow', 'god', 'sir', 'maam', 'class', 'lab',
+  'aaj', 'kal', 'abhi', 'bas', 'phir', 'pehle', 'yaar', 'nani', 'nana', 'dadi', 'dada',
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
   'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
   'instagram', 'youtube', 'twitter', 'whatsapp', 'netflix', 'google',
