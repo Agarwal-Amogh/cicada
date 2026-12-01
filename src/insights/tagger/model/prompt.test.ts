@@ -67,6 +67,10 @@ const read = (f: string) => JSON.parse(readFileSync(join(evalDir, f), 'utf8')) a
     const dev = new Map(read('gold.dev.json').map((g) => [g.id, g.text]));
     for (const ex of EXAMPLES) expect(dev.get(ex.id)).toBe(ex.text);
   });
+  it('teach the same labels as gold.dev.json (so a corrected label reaches the model)', () => {
+    const dev = new Map((read('gold.dev.json') as unknown as { id: string; expected: unknown }[]).map((g) => [g.id, g.expected]));
+    for (const ex of EXAMPLES) expect(ex.expected).toEqual(dev.get(ex.id));
+  });
   it('never use gold.test.json ids or texts', () => {
     const test = read('gold.test.json');
     const prompt = all('x');

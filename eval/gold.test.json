@@ -103,7 +103,8 @@
       "mood": -1,
       "energy": -1,
       "emotions": [
-        "disappointed"
+        "disappointed",
+        "jealous"
       ],
       "triggers": [
         "placements",
@@ -124,7 +125,8 @@
       "mood": 1,
       "energy": 0,
       "emotions": [
-        "calm"
+        "calm",
+        "confident"
       ],
       "triggers": [
         "exam"
@@ -646,7 +648,8 @@
       "emotions": [
         "sad",
         "lonely",
-        "hopeful"
+        "hopeful",
+        "hurt"
       ],
       "triggers": [
         "relationship"
@@ -731,7 +734,9 @@
       "mood": -1,
       "energy": 0,
       "emotions": [
-        "sad"
+        "sad",
+        "hurt",
+        "ashamed"
       ],
       "triggers": [],
       "people": [

@@ -15,13 +15,13 @@ export const EXAMPLES: { id: string; text: string; knownPeople: string[]; expect
     id: 'd007',
     text: 'mock test mein 42/100 aaye, Aarav got 78. why am I like this',
     knownPeople: [],
-    expected: { mood: -2, energy: -1, emotions: ['disappointed', 'sad'], triggers: ['exam', 'comparison'], people: ['Aarav'] },
+    expected: { mood: -2, energy: -1, emotions: ['disappointed', 'sad', 'jealous'], triggers: ['exam', 'comparison'], people: ['Aarav'] },
   },
   {
     id: 'd008',
     text: "honestly not nervous about tomorrow's interview. prepared enough, whatever happens happens",
     knownPeople: [],
-    expected: { mood: 1, energy: 0, emotions: ['calm'], triggers: ['placements'], people: [] },
+    expected: { mood: 1, energy: 0, emotions: ['calm', 'confident'], triggers: ['placements'], people: [] },
   },
   {
     id: 'd020',

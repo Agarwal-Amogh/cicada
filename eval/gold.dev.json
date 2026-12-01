@@ -45,7 +45,8 @@
       "energy": 1,
       "emotions": [
         "hopeful",
-        "happy"
+        "happy",
+        "anxious"
       ],
       "triggers": [
         "placements"
@@ -66,7 +67,8 @@
       "mood": -1,
       "energy": 0,
       "emotions": [
-        "angry"
+        "angry",
+        "disappointed"
       ],
       "triggers": [],
       "people": [
@@ -115,7 +117,8 @@
       "energy": -1,
       "emotions": [
         "disappointed",
-        "sad"
+        "sad",
+        "jealous"
       ],
       "triggers": [
         "exam",
@@ -135,7 +138,8 @@
       "mood": 1,
       "energy": 0,
       "emotions": [
-        "calm"
+        "calm",
+        "confident"
       ],
       "triggers": [
         "placements"
@@ -151,7 +155,9 @@
     "expected": {
       "mood": -1,
       "energy": -1,
-      "emotions": [],
+      "emotions": [
+        "tired"
+      ],
       "triggers": [
         "late night"
       ],
@@ -251,15 +257,19 @@
   },
   {
     "id": "d015",
-    "text": "Returned library books, ironed clothes for tomorrow.",
+    "text": "Found out Tanmay and the others went for the trip without telling me. that actually hurt",
     "tappedMood": null,
     "knownPeople": [],
     "expected": {
-      "mood": 0,
+      "mood": -1,
       "energy": 0,
-      "emotions": [],
+      "emotions": [
+        "hurt"
+      ],
       "triggers": [],
-      "people": []
+      "people": [
+        "Tanmay"
+      ]
     }
   },
   {
@@ -314,7 +324,8 @@
       "energy": -1,
       "emotions": [
         "lonely",
-        "sad"
+        "sad",
+        "jealous"
       ],
       "triggers": [
         "social media",
@@ -408,7 +419,8 @@
       "mood": -1,
       "energy": 0,
       "emotions": [
-        "anxious"
+        "anxious",
+        "scared"
       ],
       "triggers": [
         "exam"
@@ -496,7 +508,8 @@
       "mood": -2,
       "energy": -1,
       "emotions": [
-        "sad"
+        "sad",
+        "confused"
       ],
       "triggers": [
         "relationship"
@@ -605,7 +618,8 @@
       "mood": -1,
       "energy": -1,
       "emotions": [
-        "guilty"
+        "guilty",
+        "ashamed"
       ],
       "triggers": [
         "health"
@@ -1208,7 +1222,8 @@
       "energy": 2,
       "emotions": [
         "happy",
-        "loved"
+        "loved",
+        "surprised"
       ],
       "triggers": [],
       "people": [
@@ -1380,13 +1395,15 @@
   },
   {
     "id": "d078",
-    "text": "Laundry, groceries, called the plumber. adulting.",
+    "text": "old school photos. miss those days",
     "tappedMood": null,
     "knownPeople": [],
     "expected": {
       "mood": 0,
       "energy": 0,
-      "emotions": [],
+      "emotions": [
+        "nostalgic"
+      ],
       "triggers": [],
       "people": []
     }
@@ -1470,7 +1487,9 @@
       "mood": -1,
       "energy": -1,
       "emotions": [
-        "sad"
+        "sad",
+        "jealous",
+        "ashamed"
       ],
       "triggers": [
         "comparison",
@@ -1587,7 +1606,8 @@
       "emotions": [
         "happy",
         "hopeful",
-        "motivated"
+        "motivated",
+        "surprised"
       ],
       "triggers": [
         "placements"
@@ -1656,7 +1676,8 @@
       "energy": 0,
       "emotions": [
         "anxious",
-        "proud"
+        "proud",
+        "scared"
       ],
       "triggers": [
         "travel"
