@@ -84,6 +84,16 @@ export const opening = {
   fadeOut: 380,
 } as const;
 
+// Feelings floating on their orbits around your initial on You (Board 6, 1B).
+// One lap takes `period` ms, the inner ring one way and the outer the other.
+// Each bobs `bob` pt in and out, `bobCycles` times per lap (about 6 s each).
+// Slow on purpose (Motion rule 5): it should feel alive, never busy.
+export const orbit = { period: 120000, bob: 3, bobCycles: 20 } as const;
+
+// The You section fan on the right edge (Board 6, 2B): the pills slide out
+// from the edge, each a little later than the one above, and settle with no bounce.
+export const fan = { open: springs.settle, close: { duration: 240, dampingRatio: 1 }, stagger: 8, travel: 28 } as const;
+
 // The reduce-motion stand-in for a slide or spring: a short fade, out quicker
 // than in. Pass to withTiming.
 export const reduceFade = {

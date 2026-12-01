@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,8 +9,8 @@ import { BottomFade } from "@/components/BottomFade";
 import { PressableScale } from "@/components/PressableScale";
 import { RevealScope, RevealView, Stagger } from "@/components/reveal/Reveal";
 import { CountUp } from "@/components/you/CountUp";
-import { SectionPill } from "@/components/you/SectionPill";
-import { EmotionalPortrait } from "@/components/inner/EmotionalPortrait";
+import { PortraitOrbits } from "@/components/you/PortraitOrbits";
+import { type Section, SectionFan } from "@/components/you/SectionFan";
 import { look } from "@/components/inner/look";
 import { useInnerWorld } from "@/components/inner/useInnerWorld";
 import {
@@ -49,11 +49,11 @@ import {
 const NAME_KEY = "name";
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 type Tab = "overview" | "patterns" | "people" | "growth";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "patterns", label: "Patterns" },
-  { id: "people", label: "People" },
-  { id: "growth", label: "Growth" },
+const SECTIONS: Section<Tab>[] = [
+  { id: "overview", label: "Overview", icon: "overview" },
+  { id: "patterns", label: "Patterns", icon: "patterns" },
+  { id: "people", label: "People", icon: "people" },
+  { id: "growth", label: "Growth", icon: "growth" },
 ];
 
 // You (Decision 0013, Board 3 3A, from the "kept" video): a soft wash, your
@@ -74,6 +74,7 @@ export default function YouScreen() {
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
   const inner = useInnerWorld();
+  const onYou = usePathname().startsWith("/you");
 
   useEffect(() => {
     if (!store) return;
@@ -115,19 +116,8 @@ export default function YouScreen() {
     await store?.setMeta(NAME_KEY, n.trim());
   };
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: insets.top + space.lg,
-          paddingBottom:
-            tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl,
-          paddingHorizontal: space.md + 2,
-          gap: space.sm + 2,
-        }}
-      >
-        <Wash />
-        <RevealView style={styles.profile}>
+  // Your initial, at the centre of the portrait.
+  const avatar = (
           <View style={[styles.avatar, { backgroundColor: colors.surface }]}>
             <Text style={[styles.initial, { color: colors.text }]}>
               {initial}
@@ -142,6 +132,65 @@ export default function YouScreen() {
               ]}
             />
           </View>
+  );
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + space.lg,
+          paddingBottom:
+            tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl,
+          paddingHorizontal: space.md + 2,
+          gap: space.sm + 2,
+        }}
+      >
+        {tab === "overview" && <Wash />}
+        {/* Each section builds itself as it opens, from the first step. */}
+        <RevealScope key={tab}>
+        {/* Each section stands on its own: Overview opens with you, the
+            others with their own title (Board 6). */}
+        {tab !== "overview" && (
+          <RevealView>
+            <Text
+              style={[type.largeTitle, styles.sectionTitle, { color: colors.text }]}
+              accessibilityRole="header"
+            >
+              {SECTIONS.find((t) => t.id === tab)?.label}
+            </Text>
+          </RevealView>
+        )}
+        {tab !== "overview" && !inner.v && (
+          <Text style={[look.italic, { color: colors.textSecondary }]}>
+            Reading your journal…
+          </Text>
+        )}
+        {tab === "patterns" && inner.v && <PatternsSection w={inner} />}
+        {tab === "people" && inner.v && <PeopleSection w={inner} />}
+        {tab === "growth" && inner.v && <GrowthSection w={inner} />}
+
+        {tab === "overview" && (
+          <Stagger>
+            {inner.v && inner.v.profile.ready ? (
+              <PortraitOrbits
+                avatar={avatar}
+                feelings={inner.v.profile.feelings}
+                active={onYou}
+              />
+            ) : (
+              <View style={styles.profile}>
+                {avatar}
+                {inner.v && !inner.v.profile.ready && (
+                  <Text style={[look.italic, styles.center, { color: colors.textSecondary }]}>
+                    Your feelings gather around you after{" "}
+                    {inner.v.profile.needDays} days of writing.{" "}
+                    {inner.v.profile.writtenDays} so far.
+                  </Text>
+                )}
+              </View>
+            )}
+
+            <View style={styles.profileText}>
           {editing ? (
             <TextInput
               autoFocus
@@ -179,34 +228,13 @@ export default function YouScreen() {
               Writing since {monthTitle(since)}
             </Text>
           )}
-        </RevealView>
+            </View>
 
-        <RevealView>
-          <Text
-            style={[look.italic, styles.tagline, { color: colors.textSecondary }]}
-          >
-            Getting to know yourself, slowly.
-          </Text>
-        </RevealView>
-
-        <RevealView>
-          <SectionPill tabs={TABS} value={tab} onChange={setTab} />
-        </RevealView>
-
-        {/* Each section builds itself as it opens, from the first step. */}
-        <RevealScope key={tab}>
-        {tab !== "overview" && !inner.v && (
-          <Text style={[look.italic, { color: colors.textSecondary }]}>
-            Reading your journal…
-          </Text>
-        )}
-        {tab === "patterns" && inner.v && <PatternsSection w={inner} />}
-        {tab === "people" && inner.v && <PeopleSection w={inner} />}
-        {tab === "growth" && inner.v && <GrowthSection w={inner} />}
-
-        {tab === "overview" && (
-          <Stagger>
-            {inner.v && <EmotionalPortrait profile={inner.v.profile} />}
+            <Text
+              style={[look.italic, styles.tagline, { color: colors.textSecondary }]}
+            >
+              Getting to know yourself, slowly.
+            </Text>
 
             <View style={[styles.card, { backgroundColor: colors.surface }]}>
               <View style={styles.head}>
@@ -388,6 +416,7 @@ export default function YouScreen() {
           { height: insets.top, backgroundColor: colors.background },
         ]}
       />
+      <SectionFan sections={SECTIONS} value={tab} onChange={setTab} active={onYou} />
     </View>
   );
 }
@@ -419,7 +448,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBar: { position: "absolute", top: 0, left: 0, right: 0 },
   wash: { position: "absolute", top: -200, left: -20, right: -20, height: 460 },
-  profile: { alignItems: "center", gap: space.xs, paddingVertical: space.md },
+  profile: { alignItems: "center", gap: space.sm, paddingVertical: space.md },
+  profileText: { alignItems: "center", gap: space.xs },
+  center: { textAlign: "center" },
+  sectionTitle: { fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
   avatar: {
     width: 64,
     height: 64,
