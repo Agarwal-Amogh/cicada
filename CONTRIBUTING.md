@@ -70,6 +70,8 @@ And look at the change on a real phone, in dark mode at least.
    - Android Back closes the top sheet or card first.
    - Journal and You are one swipeable pager in `AppTabs`: one `progress` (0 Journal, 1 You) moves the pages, the knob, the labels and the +. The + lives in `AppTabs`, not in the Journal screen. Dock sizes are in `src/components/dock.ts`.
    - `write` and `entry/[id]` grow out of what was tapped (`MorphScreen`, routes use `transparentModal` with no stack animation). To open one from a new place, call `openFrom(ref, look, go)` from `components/morph/origin.ts` so it has a starting point; without it the page grows gently from the middle.
+   - Pages build themselves as they arrive (`components/reveal/Reveal.tsx`): Journal and You replay their entrance each time they come into view, and each You section as it opens. Wrap a page's blocks in `RevealView`, or a list of them in `Stagger` (the You sections return `<Stagger>` instead of `<>`). Dots and bar segments use `RevealView variant="dot"` or `"bar"` instead of `entering={fillIn(...)}` or `growIn`, which only play on mount; You is now mounted out of sight at launch. `CountUp` replays with the page.
+   - The You section pill is `components/you/SectionPill.tsx`; its knob slides like the dock's.
 9. **Apple's own apps are the reference** for layout, type and motion (Apple Journal especially).
 
 ## Photos, voice and dictation
