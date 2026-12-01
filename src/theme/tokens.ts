@@ -15,6 +15,9 @@ const dark = {
   onAccent: '#0F1A12',
   accentTint: 'rgba(147, 183, 158, 0.14)',
   scrim: 'rgba(0, 0, 0, 0.45)',
+  /** Only for actions that destroy something for good. */
+  danger: '#FF7B70',
+  onDanger: '#1A0503',
 };
 
 const light: typeof dark = {
@@ -28,6 +31,8 @@ const light: typeof dark = {
   onAccent: '#FFFFFF',
   accentTint: 'rgba(63, 109, 77, 0.10)',
   scrim: 'rgba(0, 0, 0, 0.30)',
+  danger: '#C2362B',
+  onDanger: '#FFFFFF',
 };
 
 export const palettes = { dark, light } as const;

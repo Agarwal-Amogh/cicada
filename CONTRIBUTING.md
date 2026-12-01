@@ -12,7 +12,7 @@ For Amogh and Shashwat (and the Claude sessions each of us works with). Read thi
 - Before starting each session: `git switch main && git pull`, then `git switch -c feat/<thing>` (or `git rebase main` on your existing branch).
 - **Don't both edit the same files at once.** Say in the team chat which files you're about to touch. Shared files most likely to clash: `src/app/_layout.tsx`, `src/data/store.ts`, `src/data/sqliteStore.ts`, `src/domain/types.ts`, `src/insights/dailyRows.ts`, `app.json`, `package.json`. When you need one of these, keep the change small and merge it quickly.
 - Adding a dependency or changing `app.json` means everyone has to rebuild the native app. Say so in the pull request.
-- **Database changes are numbered migrations** in `src/data/sqliteStore.ts` (`MIGRATIONS`). Only ever append a new step; never edit a merged one. Step 1 is the base schema, step 2 adds habits. If two branches both add a step, the second to merge renumbers theirs.
+- **Database changes are numbered migrations** in `src/data/sqliteStore.ts` (`MIGRATIONS`). Only ever append a new step; never edit a merged one. Step 1 is the base schema, step 2 adds habits, step 3 adds Recently Deleted (`entries.deleted_at`). If two branches both add a step, the second to merge renumbers theirs.
 
 ## Who's on what (24-hour build)
 

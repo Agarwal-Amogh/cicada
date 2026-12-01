@@ -9,7 +9,8 @@ import { EntryCard } from '@/components/journal/EntryCard';
 import { InsightNote } from '@/components/journal/InsightNote';
 import { WeekStrip } from '@/components/journal/WeekStrip';
 import { WriteButton } from '@/components/journal/WriteButton';
-import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
+import { PressableScale } from '@/components/PressableScale';
+import { useData, useDays, useDeletedEntries, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
 import { journalSections, weekStrip } from '@/domain/journalSections';
 import { PATTERN_WINDOW_DAYS, weekNote } from '@/insights/weekNote';
@@ -22,6 +23,7 @@ export default function JournalScreen() {
   const insets = useSafeAreaInsets();
   const { error, store, changed } = useData();
   const entries = useEntries();
+  const deleted = useDeletedEntries();
   // Today is read once per mount; good enough for a journal opened daily.
   const today = useMemo(() => dayKey(new Date()), []);
   const days = useDays(addDays(today, -(PATTERN_WINDOW_DAYS - 1)), today);
@@ -74,7 +76,18 @@ export default function JournalScreen() {
             {section.title}
           </Text>
         )}
-        renderItem={({ item }) => <EntryCard entry={item} />}
+        renderItem={({ item }) => <EntryCard entry={item} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: item.id } })} />}
+        ListFooterComponent={
+          deleted && deleted.length > 0 ? (
+            <PressableScale
+              onPress={() => router.push('/deleted')}
+              accessibilityRole="button"
+              style={[styles.deleted, { borderColor: colors.line }]}>
+              <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]}>Recently Deleted</Text>
+              <Text style={[type.callout, { color: colors.textSecondary }]}>{deleted.length} ›</Text>
+            </PressableScale>
+          ) : undefined
+        }
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{
@@ -96,6 +109,7 @@ export default function JournalScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
+  deleted: { flexDirection: 'row', marginTop: space.xl, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   header: { gap: space.sm, paddingBottom: space.sm },
   sectionTitle: { paddingTop: space.xl, paddingBottom: space.sm },
 });

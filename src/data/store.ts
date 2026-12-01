@@ -8,6 +8,18 @@ export interface JournalStore {
   /** Newest first, each with its tags if tagged. */
   listEntries(): Promise<EntryWithTags[]>;
   addEntry(entry: Entry): Promise<void>;
+  /** One entry, wherever it is (journal or Recently Deleted). Null if it's gone for good. */
+  getEntry(id: string): Promise<EntryWithTags | null>;
+  /** Entries in Recently Deleted, most recently deleted first. */
+  listDeletedEntries(): Promise<EntryWithTags[]>;
+  /** Moves an entry to Recently Deleted. It leaves the journal and every pattern. */
+  deleteEntry(id: string, at: number): Promise<void>;
+  /** Brings an entry back from Recently Deleted. */
+  restoreEntry(id: string): Promise<void>;
+  /** Deletes an entry for good, with its tags. Cannot be undone. */
+  purgeEntry(id: string): Promise<void>;
+  /** Deletes for good everything moved to Recently Deleted before `before`. Returns how many. */
+  purgeDeletedBefore(before: number): Promise<number>;
   saveTags(entryId: string, tags: Tags): Promise<void>;
   upsertDays(days: DaySignals[]): Promise<void>;
   /** Days from `from` to `to`, both included, oldest first. */

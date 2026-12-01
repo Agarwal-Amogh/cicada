@@ -17,6 +17,8 @@ export type Entry = {
   mood: number | null;
   /** `seed` marks the sample month; `user` is real writing. */
   source: 'user' | 'seed';
+  /** When it was moved to Recently Deleted, ms since epoch. Null while it's in the journal. */
+  deletedAt?: number | null;
 };
 
 export type Tags = {
