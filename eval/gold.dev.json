@@ -1,0 +1,1792 @@
+[
+  {
+    "id": "d001",
+    "text": "my roommate snores like a tractor. 3rd night of no sleep",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "irritated",
+        "exhausted"
+      ],
+      "triggers": [
+        "noise",
+        "late night"
+      ],
+      "people": [
+        "roommate"
+      ]
+    }
+  },
+  {
+    "id": "d002",
+    "text": "presentation went well yaar 😊",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 1,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d003",
+    "text": "Had my third technical interview of the placement season today. the first two went badly and I'd honestly started believing I just wasn't good enough. this one was different, the interviewer was patient and let me think out loud, and I solved both questions. no result yet, they said by Friday. trying not to get my hopes up but I walked out smiling and called Papa from the parking lot.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 1,
+      "emotions": [
+        "hopeful",
+        "happy",
+        "anxious"
+      ],
+      "triggers": [
+        "placements"
+      ],
+      "people": [
+        "Dad"
+      ]
+    }
+  },
+  {
+    "id": "d004",
+    "text": "aaj bahut gussa aaya Shreya pe, usne meri notes bina pooche le li aur kho di",
+    "tappedMood": null,
+    "knownPeople": [
+      "Meera"
+    ],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "angry",
+        "disappointed"
+      ],
+      "triggers": [],
+      "people": [
+        "Shreya"
+      ]
+    }
+  },
+  {
+    "id": "d005",
+    "text": "Library till 6. Dinner at mess.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d006",
+    "text": "missing home. hostel feels empty on weekends",
+    "tappedMood": 2,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "lonely",
+        "sad"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d007",
+    "text": "mock test mein 42/100 aaye, Aarav got 78. why am I like this",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -2,
+      "energy": -1,
+      "emotions": [
+        "disappointed",
+        "sad",
+        "jealous"
+      ],
+      "triggers": [
+        "exam",
+        "comparison"
+      ],
+      "people": [
+        "Aarav"
+      ]
+    }
+  },
+  {
+    "id": "d008",
+    "text": "honestly not nervous about tomorrow's interview. prepared enough, whatever happens happens",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "calm",
+        "confident"
+      ],
+      "triggers": [
+        "placements"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d009",
+    "text": "neend nahi aa rahi",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "tired"
+      ],
+      "triggers": [
+        "late night"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d010",
+    "text": "Bhaiya got engaged!! whole family on video call screaming lol",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 2,
+      "emotions": [
+        "excited",
+        "happy"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": [
+        "Bhaiya"
+      ]
+    }
+  },
+  {
+    "id": "d011",
+    "text": "pura din internship ka kaam. manager ne subah 10 baje ek report di aur bola EOD tak chahiye, phir 4 baje requirements change kar di. I literally had to redo half of it. raat 9 baje submit kiya. ghar aake bhi laptop khola kyunki Slack pe pings aa rahe the. I don't know if this is normal for interns ya sirf meri team aisi hai. thak gayi hoon aur thoda frustrated bhi.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "exhausted",
+        "frustrated"
+      ],
+      "triggers": [
+        "work",
+        "deadline"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d012",
+    "text": "Spent the evening with Nani, she taught me her achaar recipe. felt so loved",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 0,
+      "emotions": [
+        "loved",
+        "happy"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d013",
+    "text": "bohot khush hun aaj",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d014",
+    "text": "I wasn't even angry when Kunal forgot, just tired of always being the one who remembers",
+    "tappedMood": null,
+    "knownPeople": [
+      "Kunal"
+    ],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "disappointed"
+      ],
+      "triggers": [],
+      "people": [
+        "Kunal"
+      ]
+    }
+  },
+  {
+    "id": "d015",
+    "text": "Found out Tanmay and the others went for the trip without telling me. that actually hurt",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "hurt"
+      ],
+      "triggers": [],
+      "people": [
+        "Tanmay"
+      ]
+    }
+  },
+  {
+    "id": "d016",
+    "text": "Gate qualify ho gaya!!! mummy papa dono rone lage",
+    "tappedMood": 5,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 2,
+      "emotions": [
+        "excited",
+        "proud",
+        "happy"
+      ],
+      "triggers": [
+        "exam",
+        "family"
+      ],
+      "people": [
+        "Mum",
+        "Dad"
+      ]
+    }
+  },
+  {
+    "id": "d017",
+    "text": "Bus broke down halfway. walked 2km in the heat to reach the exam hall with 5 mins to spare",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "stressed",
+        "tired"
+      ],
+      "triggers": [
+        "commute",
+        "exam"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d018",
+    "text": "Insta pe sabki Goa trip ki stories dekh ke I feel so left out",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "lonely",
+        "sad",
+        "jealous"
+      ],
+      "triggers": [
+        "social media",
+        "comparison"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d019",
+    "text": "Gym at 6am. Feeling unstoppable.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 2,
+      "emotions": [
+        "energetic",
+        "motivated"
+      ],
+      "triggers": [
+        "health"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d020",
+    "text": "Dad and I argued about my career again. he wants govt job, I want design. dinner was silent",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "sad",
+        "frustrated"
+      ],
+      "triggers": [
+        "family",
+        "disagreement"
+      ],
+      "people": [
+        "Dad"
+      ]
+    }
+  },
+  {
+    "id": "d021",
+    "text": "Pooja di ki shaadi ke liye ghar ja rahi hun, 18 ghante ki train hai",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "excited"
+      ],
+      "triggers": [
+        "travel",
+        "family"
+      ],
+      "people": [
+        "Pooja"
+      ]
+    }
+  },
+  {
+    "id": "d022",
+    "text": "Took the day off from everything. woke up late, made proper filter coffee, read half of a novel on the balcony while it rained. didn't open instagram once, didn't check the placement group, didn't reply to anyone except Mom. it's strange how calm I feel when I just stop. tomorrow it's back to normal but today was mine, and honestly I really needed it.",
+    "tappedMood": 4,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": -1,
+      "emotions": [
+        "calm"
+      ],
+      "triggers": [],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d023",
+    "text": "kal viva hai, darr lag raha",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "anxious",
+        "scared"
+      ],
+      "triggers": [
+        "exam"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d024",
+    "text": "Nikhil keeps calling me at 1am to talk about his breakup. I love him but I need sleep",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "tired"
+      ],
+      "triggers": [
+        "late night"
+      ],
+      "people": [
+        "Nikhil"
+      ]
+    }
+  },
+  {
+    "id": "d025",
+    "text": "result aaya, 8.9 CGPA. not bad at all, khud pe proud hun",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "proud",
+        "happy"
+      ],
+      "triggers": [
+        "exam"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d026",
+    "text": "Wednesday. Nothing much.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d027",
+    "text": "the hostel guys were blasting music till 3. I have an 8am lab. kill me",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "irritated",
+        "tired"
+      ],
+      "triggers": [
+        "noise",
+        "late night"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d028",
+    "text": "Ananya se breakup ho gaya. kuch samajh nahi aa raha",
+    "tappedMood": null,
+    "knownPeople": [
+      "Ananya"
+    ],
+    "expected": {
+      "mood": -2,
+      "energy": -1,
+      "emotions": [
+        "sad",
+        "confused"
+      ],
+      "triggers": [
+        "relationship"
+      ],
+      "people": [
+        "Ananya"
+      ]
+    }
+  },
+  {
+    "id": "d029",
+    "text": "Got rejected from the final round. that was the one I really wanted.",
+    "tappedMood": 1,
+    "knownPeople": [],
+    "expected": {
+      "mood": -2,
+      "energy": -1,
+      "emotions": [
+        "disappointed",
+        "sad"
+      ],
+      "triggers": [
+        "placements"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d030",
+    "text": "Shopping with Didi, so much fun",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": [
+        "Didi"
+      ]
+    }
+  },
+  {
+    "id": "d031",
+    "text": "ghar pe har din ek hi baat, padhai karo padhai karo. pagal ho jaungi",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "frustrated"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d032",
+    "text": "Volunteered at the animal shelter with Ira. tired legs, full heart",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": -1,
+      "emotions": [
+        "happy",
+        "tired"
+      ],
+      "triggers": [],
+      "people": [
+        "Ira"
+      ]
+    }
+  },
+  {
+    "id": "d033",
+    "text": "aaj bilkul bhi stressed nahi hun, exams khatam!!",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "relieved",
+        "happy"
+      ],
+      "triggers": [
+        "exam"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d034",
+    "text": "Went to the doctor finally about the stomach pain I've had for two weeks. she said it's probably gastritis from skipping meals and living on coffee and maggi during exams. got a list of things to avoid and medicines for a month. kind of embarrassing that I let it get this bad. Mum is going to lecture me so much when she finds out. need to actually eat breakfast from now on.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "guilty",
+        "ashamed"
+      ],
+      "triggers": [
+        "health"
+      ],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d035",
+    "text": "paise ki tension, as usual",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "stressed"
+      ],
+      "triggers": [
+        "money"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d036",
+    "text": "Priyanka and Sid are fighting again and I'm stuck in the middle as always",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "frustrated"
+      ],
+      "triggers": [
+        "disagreement"
+      ],
+      "people": [
+        "Priyanka",
+        "Sid"
+      ]
+    }
+  },
+  {
+    "id": "d037",
+    "text": "So bored. Nothing to do.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "bored"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d038",
+    "text": "night canteen pe Yash aur main 2 baje tak baithe, life ki baatein. best night of the sem",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [
+        "late night"
+      ],
+      "people": [
+        "Yash"
+      ]
+    }
+  },
+  {
+    "id": "d039",
+    "text": "Classes 9 to 4. came back, cooked, will sleep early.",
+    "tappedMood": 3,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d040",
+    "text": "Mujhe lagta hai main sabse peeche reh gaya hun. sab placed hai except me",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -2,
+      "energy": -1,
+      "emotions": [
+        "sad"
+      ],
+      "triggers": [
+        "placements",
+        "comparison"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d041",
+    "text": "finally finished the 40 page lit review. proud of me",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 0,
+      "emotions": [
+        "proud",
+        "relieved"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d042",
+    "text": "Maa se baat hui, sab theek hai ghar pe. sukoon mila",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "calm",
+        "relieved"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d043",
+    "text": "Not lonely, just alone. there's a difference and today I liked it",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "calm"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d044",
+    "text": "scrolled twitter for 3 hours instead of studying for the quiz. classic",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "guilty"
+      ],
+      "triggers": [
+        "social media",
+        "exam"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d045",
+    "text": "Aaj Kartik ka birthday tha toh hum sab Hauz Khas gaye. pehle cafe, phir lake ke paas baithe, phir somehow late night tak walk kiya. I laughed so much that my stomach hurts. Itne time baad sab ek saath the, Kriti, Om, Sneha, sab. bas metro ka last train miss ho gaya toh auto mein 400 rupaye gaye but worth it. aise din aur chahiye life mein.",
+    "tappedMood": null,
+    "knownPeople": [
+      "Kriti"
+    ],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [
+        "late night"
+      ],
+      "people": [
+        "Kartik",
+        "Kriti",
+        "Om",
+        "Sneha"
+      ]
+    }
+  },
+  {
+    "id": "d046",
+    "text": "Anxious for no reason today.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "anxious"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d047",
+    "text": "boss ne sabke saamne daant diya, mistake meri thi bhi nahi",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -2,
+      "energy": -1,
+      "emotions": [
+        "angry"
+      ],
+      "triggers": [
+        "work"
+      ],
+      "people": [
+        "boss"
+      ]
+    }
+  },
+  {
+    "id": "d048",
+    "text": "Mum's surgery went fine. doctors said she'll be home by Sunday. I can breathe again",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": -1,
+      "emotions": [
+        "relieved"
+      ],
+      "triggers": [
+        "health",
+        "family"
+      ],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d049",
+    "text": "submitted the internship application to the research lab. fingers crossed",
+    "tappedMood": 4,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 1,
+      "emotions": [
+        "hopeful"
+      ],
+      "triggers": [
+        "work"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d050",
+    "text": "kuch khaas nahi, normal din",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d051",
+    "text": "Two exams in one day. brain fried.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "exhausted"
+      ],
+      "triggers": [
+        "exam"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d052",
+    "text": "Vikram bhaiya ne help kari for my resume, he's so sweet",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "grateful"
+      ],
+      "triggers": [
+        "placements"
+      ],
+      "people": [
+        "Vikram",
+        "Bhaiya"
+      ]
+    }
+  },
+  {
+    "id": "d053",
+    "text": "Everyone kept asking me if I was nervous about moving to Bangalore for the internship. I'm really not. if anything I'm excited. new city, my own room, a stipend that's actually mine. Mum packed enough theplas to last a year and Dad gave me the whole 'be careful with money' talk twice. the flight is at 6am tomorrow so I should sleep but I keep checking my bag. can't wait.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 2,
+      "emotions": [
+        "excited"
+      ],
+      "triggers": [
+        "travel",
+        "work"
+      ],
+      "people": [
+        "Mum",
+        "Dad"
+      ]
+    }
+  },
+  {
+    "id": "d054",
+    "text": "itni garmi aur light bhi nahi hai. pankha band, padhai band",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "irritated"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d055",
+    "text": "dentist tomorrow 😬",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "anxious"
+      ],
+      "triggers": [
+        "health"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d056",
+    "text": "Kavya told me my presentation was the best in class. I've been smiling all evening",
+    "tappedMood": null,
+    "knownPeople": [
+      "Kavya",
+      "Rohan"
+    ],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy",
+        "proud"
+      ],
+      "triggers": [],
+      "people": [
+        "Kavya"
+      ]
+    }
+  },
+  {
+    "id": "d057",
+    "text": "hostel mein sab ghar chale gaye, I'm the only one left. bohot akela lag raha",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "lonely"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d058",
+    "text": "Lost my wallet in the metro. ID, cards, 2000 cash. what a day",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -2,
+      "energy": -1,
+      "emotions": [
+        "frustrated"
+      ],
+      "triggers": [
+        "money",
+        "commute"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d059",
+    "text": "Papa ki job chali gayi. ghar mein sab chup hain",
+    "tappedMood": 2,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "anxious",
+        "sad"
+      ],
+      "triggers": [
+        "family",
+        "work"
+      ],
+      "people": [
+        "Dad"
+      ]
+    }
+  },
+  {
+    "id": "d060",
+    "text": "Started the 30 day coding challenge. day 1 done, feeling motivated for once",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 1,
+      "emotions": [
+        "motivated"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d061",
+    "text": "mood off hai bas",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "sad"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d062",
+    "text": "Snapped at Mum over nothing. she was just asking if I ate. feel awful about it",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "guilty"
+      ],
+      "triggers": [
+        "family"
+      ],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d063",
+    "text": "Rahul ke saath Rishikesh trip plan ho gaya!! agle hafte nikal rahe hain",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 2,
+      "emotions": [
+        "excited"
+      ],
+      "triggers": [
+        "travel"
+      ],
+      "people": [
+        "Rahul"
+      ]
+    }
+  },
+  {
+    "id": "d064",
+    "text": "I have a DSA quiz monday, the OS assignment due tuesday, the club event I'm organising on wednesday, and my cousin's engagement thursday which I can't skip because family. I made a timetable and it has no gaps for sleeping. I know I took on too much. every time someone asks me 'how are you' I want to laugh. just need to survive this week.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "overwhelmed",
+        "stressed"
+      ],
+      "triggers": [
+        "exam",
+        "deadline",
+        "family"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d065",
+    "text": "tension nahi, sab sorted hai",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "calm"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d066",
+    "text": "the 2 hour commute is killing me. 4 hours daily just on the train",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "exhausted"
+      ],
+      "triggers": [
+        "commute"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d067",
+    "text": "Divya ne bola main hamesha late aata hun, aur phir badi behes ho gayi",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "irritated"
+      ],
+      "triggers": [
+        "disagreement"
+      ],
+      "people": [
+        "Divya"
+      ]
+    }
+  },
+  {
+    "id": "d068",
+    "text": "Best birthday ever. roommate surprised me with a cake at midnight and the whole floor sang",
+    "tappedMood": 5,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 2,
+      "emotions": [
+        "happy",
+        "loved",
+        "surprised"
+      ],
+      "triggers": [],
+      "people": [
+        "roommate"
+      ]
+    }
+  },
+  {
+    "id": "d069",
+    "text": "Linkedin pe sab internships post kar rahe hain aur main yahan sem 4 mein kuch bhi nahi. feeling so behind",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "anxious"
+      ],
+      "triggers": [
+        "social media",
+        "comparison"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d070",
+    "text": "productive day, cleared my inbox",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 1,
+      "emotions": [
+        "focused"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d071",
+    "text": "Didn't feel guilty about skipping the party. I needed that sleep.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "calm"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d072",
+    "text": "Aaj Arjun aur Meera ke saath chhole bhature, phir movie. full paisa vasool din",
+    "tappedMood": null,
+    "knownPeople": [
+      "Meera"
+    ],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [],
+      "people": [
+        "Arjun",
+        "Meera"
+      ]
+    }
+  },
+  {
+    "id": "d073",
+    "text": "sleepless again, 4am, mind won't stop",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "anxious",
+        "exhausted"
+      ],
+      "triggers": [
+        "late night"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d074",
+    "text": "Aaj ka interview bahut bura gaya. They asked me about my final year project aur main blank ho gayi, jo cheez maine khud banayi woh bhi explain nahi kar payi. HR ne bola we'll let you know, matlab no. Ghar aake Didi ko call kiya, usne bola ek interview se kuch nahi hota, but abhi bhi andar se bura lag raha hai. kal ek aur hai, dekhte hain.",
+    "tappedMood": 2,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "disappointed",
+        "sad"
+      ],
+      "triggers": [
+        "placements"
+      ],
+      "people": [
+        "Didi"
+      ]
+    }
+  },
+  {
+    "id": "d075",
+    "text": "Ishita lent me her notes before the midsem, total lifesaver",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "grateful"
+      ],
+      "triggers": [
+        "exam"
+      ],
+      "people": [
+        "Ishita"
+      ]
+    }
+  },
+  {
+    "id": "d076",
+    "text": "bahut neend aa rahi hai",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "tired"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d077",
+    "text": "Fight with Rhea about where we're going. she wants Goa, I want the hills. it's not that deep but it got heated",
+    "tappedMood": null,
+    "knownPeople": [
+      "Riya"
+    ],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "irritated"
+      ],
+      "triggers": [
+        "disagreement",
+        "travel"
+      ],
+      "people": [
+        "Rhea"
+      ]
+    }
+  },
+  {
+    "id": "d078",
+    "text": "old school photos. miss those days",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [
+        "nostalgic"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d079",
+    "text": "ghar se 50 call aaye kyunki I didn't pick up once. mummy was so worried lol",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [
+        "family"
+      ],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d080",
+    "text": "It's been three months since I moved to Pune for the job and I still eat dinner alone most nights. the people at work are nice but they all have their own lives and plans. I call home every evening and pretend everything is great so Mum doesn't worry. weekends are the worst. I went to a café today just to be around people. I know it gets better, everyone says so.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "lonely",
+        "sad",
+        "hopeful"
+      ],
+      "triggers": [
+        "work"
+      ],
+      "people": [
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d081",
+    "text": "Bahut dino baad gym gaya, body dard kar rahi hai but mazaa aaya",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [
+        "health"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d082",
+    "text": "Grateful for this weather today.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "grateful"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d083",
+    "text": "Siddharth posted his offer letter and I'm happy for him, really. but also I feel like garbage",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [
+        "sad",
+        "jealous",
+        "ashamed"
+      ],
+      "triggers": [
+        "comparison",
+        "placements"
+      ],
+      "people": [
+        "Siddharth"
+      ]
+    }
+  },
+  {
+    "id": "d084",
+    "text": "Mujhe Karan pe gussa nahi hai, I just need some space",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -1,
+      "emotions": [],
+      "triggers": [],
+      "people": [
+        "Karan"
+      ]
+    }
+  },
+  {
+    "id": "d085",
+    "text": "Long day but okay. sem registration done, ID card collected.",
+    "tappedMood": 3,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": -1,
+      "emotions": [],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d086",
+    "text": "late night maggi with roommate, best part of hostel life",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 0,
+      "emotions": [
+        "happy"
+      ],
+      "triggers": [
+        "late night"
+      ],
+      "people": [
+        "roommate"
+      ]
+    }
+  },
+  {
+    "id": "d087",
+    "text": "presented my research poster at the conference today. hands were shaking but I did it",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "proud"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d088",
+    "text": "Kal se diet start, aaj last time pizza 🍕 promise",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [
+        "health"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d089",
+    "text": "Energetic all day after that 9 hour sleep. who knew",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 2,
+      "emotions": [
+        "energetic",
+        "happy"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d090",
+    "text": "Placement cell ne aaj shortlist nikali aur mera naam teen companies mein hai! Abhi tak believe nahi ho raha. pichle mahine tak I was so sure ki kuch nahi hoga, har din compare karti thi apne aap ko Tanya aur Mehak se. Ab lag raha hai ki mehnat kaam aa rahi hai. Kal se proper prep, DSA revise, mock interviews with Mehak. Mummy ko bataya toh bolin 'maine kaha tha na'.",
+    "tappedMood": null,
+    "knownPeople": [
+      "Mehak"
+    ],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "happy",
+        "hopeful",
+        "motivated",
+        "surprised"
+      ],
+      "triggers": [
+        "placements"
+      ],
+      "people": [
+        "Tanya",
+        "Mehak",
+        "Mum"
+      ]
+    }
+  },
+  {
+    "id": "d091",
+    "text": "Called Dad. He sounded tired.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [],
+      "people": [
+        "Dad"
+      ]
+    }
+  },
+  {
+    "id": "d092",
+    "text": "Aaj kuch nahi kiya, bas pada raha. bore ho gaya",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": -2,
+      "emotions": [
+        "bored"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d093",
+    "text": "my phone screen cracked and repair is 6k. there goes my month's budget",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "frustrated"
+      ],
+      "triggers": [
+        "money"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d094",
+    "text": "Pehli baar Didi ke bina flight li, airport pe thoda scared tha but I managed",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "anxious",
+        "proud",
+        "scared"
+      ],
+      "triggers": [
+        "travel"
+      ],
+      "people": [
+        "Didi"
+      ]
+    }
+  },
+  {
+    "id": "d095",
+    "text": "Group chat drama again. I muted it. not dealing with this",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "irritated"
+      ],
+      "triggers": [
+        "social media",
+        "disagreement"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d096",
+    "text": "Not even tired after the 12 hr shift, adrenaline maybe. first week at the hospital internship",
+    "tappedMood": 4,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 1,
+      "emotions": [
+        "energetic"
+      ],
+      "triggers": [
+        "work"
+      ],
+      "people": []
+    }
+  },
+  {
+    "id": "d097",
+    "text": "Bas class, khana, sona. Aaj ka update.",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 0,
+      "energy": 0,
+      "emotions": [],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d098",
+    "text": "Neha didn't text back all day. probably busy. probably.",
+    "tappedMood": null,
+    "knownPeople": [
+      "Neha"
+    ],
+    "expected": {
+      "mood": -1,
+      "energy": 0,
+      "emotions": [
+        "anxious"
+      ],
+      "triggers": [],
+      "people": [
+        "Neha"
+      ]
+    }
+  },
+  {
+    "id": "d099",
+    "text": "Pehle lagta tha main kabhi focus nahi kar paungi but aaj 3 ghante straight padha without phone",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 2,
+      "energy": 1,
+      "emotions": [
+        "focused",
+        "proud"
+      ],
+      "triggers": [],
+      "people": []
+    }
+  },
+  {
+    "id": "d100",
+    "text": "Aditi and I made up after the argument. we both said sorry. good night",
+    "tappedMood": null,
+    "knownPeople": [],
+    "expected": {
+      "mood": 1,
+      "energy": 0,
+      "emotions": [
+        "relieved"
+      ],
+      "triggers": [
+        "disagreement"
+      ],
+      "people": [
+        "Aditi"
+      ]
+    }
+  }
+]

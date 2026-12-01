@@ -48,3 +48,6 @@ example
 
 # Native build output of local modules
 /modules/*/android/build
+
+# On-device model files (pushed to the phone with adb, never committed)
+*.gguf

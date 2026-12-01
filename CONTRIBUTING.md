@@ -18,8 +18,8 @@ For Amogh and Shashwat (and the Claude sessions each of us works with). Read thi
 
 | Piece | Owner | Main files |
 |---|---|---|
-| On-device AI tagger (Gemma 3 1B via `llama.rn`, with a rule-based fallback) | Amogh | `src/insights/tagger/` (new), `src/data/` |
-| Habit tracker (pick daily habits, tick them, a monthly grid; habits become pattern signals) | Shashwat | `src/habits/` or `src/components/habits/` (new), a habits table |
+| On-device AI tagger (Gemma 3 1B via `llama.rn` + English/Hinglish rules), its gold set and scoring, app hardening | Shashwat | `src/insights/tagger/`, `eval/`, `plugins/with-release-hardening.js` |
+| Habit tracker (pick daily habits, tick them, a monthly grid; habits become pattern signals) | Amogh | `src/habits/` or `src/components/habits/` (new), a habits table |
 | Checking real phone data (Health Connect + screen time) on a phone | Amogh | `src/data/phone/`, `src/app/sources.tsx` |
 
 This is the suggested split. Change this table in a pull request when plans change.
@@ -43,7 +43,7 @@ Gotchas we already hit:
 ## Checks before every pull request
 
 ```bash
-npm test            # Jest (54 tests today); add tests for any new logic
+npm test            # Jest (179 tests today); add tests for any new logic
 npm run typecheck
 npm run lint
 ```
@@ -68,6 +68,17 @@ And look at the change on a real phone, in dark mode at least.
    - every animation has a reduce-motion path (`useReduceMotion`);
    - Android Back closes the top sheet or card first.
 9. **Apple's own apps are the reference** for layout, type and motion (Apple Journal especially).
+
+## The AI tagger
+
+- Every saved entry is tagged on the phone (`src/insights/tagger/runTagger.ts`); untagged entries are tagged on the next start.
+- Two taggers: rules (`rules/`, English + Hinglish) and Gemma 3 1B (`model/`). `FIELD_SOURCE` in `combine.ts` says which wins each field; it is chosen from dev-set scores. Every answer goes through `validate.ts`.
+- Emotions and triggers come only from `vocabulary.ts` (32 emotions, 15 triggers). Add a word there as a synonym before adding a new tag.
+- **Accuracy:** `eval/` holds the gold set. Tune only on `gold.dev.json`; `gold.test.json` is held out and scored once. `npm test` fails if the rules drop below the floors in `eval/score.test.ts`. Results: `eval/RESULTS.md`.
+- **Security rules (tested):** no network calls and no `console.*` anywhere in `src/insights/tagger/`.
+- **Gemma on a debug build:** copy the GGUF to `files/models/gemma-3-1b.gguf` with `adb` + `run-as` (its SHA-256 is pinned in `model/config.ts`; any other file is refused and the app uses rules only). Score it on the phone at `cicada://dev-eval` (dev builds only).
+- Run `npm install` from PowerShell, not Git Bash: `llama.rn`'s install script unpacks its native libraries with `tar`, which Git Bash's tar can't do on Windows paths.
+- Screenshots are blocked app-wide (FLAG_SECURE). For a build you want to screen-record for a demo, start it with `EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE=1`.
 
 ## Where things are
 
