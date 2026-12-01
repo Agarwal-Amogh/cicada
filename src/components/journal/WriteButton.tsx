@@ -60,6 +60,19 @@ export function WriteButton({ progress, hidden }: { progress: SharedValue<number
   );
 }
 
+/** A still copy of the + in its place, for a growing entry to land under. */
+export function PlusFace() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.spot, { bottom: tabBarBottom(insets.bottom), right: DOCK_SIDE + insets.right }]}>
+      <View style={[styles.button, { backgroundColor: colors.accent }]}>
+        <Text style={[styles.plus, { color: colors.onAccent }]}>+</Text>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   spot: { position: 'absolute', width: TAB_BAR_HEIGHT, height: TAB_BAR_HEIGHT },
   button: {

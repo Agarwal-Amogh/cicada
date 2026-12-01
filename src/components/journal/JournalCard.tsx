@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { openFrom, type ViewRef } from '@/components/morph/origin';
@@ -10,12 +10,27 @@ import type { EntryWithTags } from '@/domain/types';
 import { radius, space, type, useColors, useMoodColor } from '@/theme/tokens';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// A card showing less than this much of itself (under the dock, at the
+// screen's edge) doesn't open: the tap was most likely meant for the dock.
+const MIN_VISIBLE = 0.25;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // One entry on home (Decision 0014, the "kept" look): its own near-white card
 // on the cream ground, the day and date at the top left, one mood dot at the
 // top right, the words lower down. Photos stay inside the entry.
-export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress: () => void }) {
+export function JournalCard({
+  entry,
+  onPress,
+  cover,
+  visible,
+}: {
+  entry: EntryWithTags;
+  onPress: () => void;
+  /** What lies over the card where it lives, for the entry to land under. */
+  cover?: ReactNode;
+  /** The part of the screen where cards show; a card mostly outside it ignores taps. */
+  visible?: { top: number; bottom: number };
+}) {
   const colors = useColors();
   const d = startOfDay(entry.day);
   // The entry grows out of this card and shrinks back into it, carrying the
@@ -30,8 +45,10 @@ export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress:
             <CardFace entry={entry} />
           </View>
         ),
+        cover,
       },
       onPress,
+      visible && { ...visible, fraction: MIN_VISIBLE },
     );
 
   return (

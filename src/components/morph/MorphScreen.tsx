@@ -135,6 +135,12 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
     };
   });
 
+  // The things over the card where it lives (dock, +, fade) stay on top of
+  // it while it is near its own size, and give way as it grows.
+  const cover = useAnimatedStyle(() => ({
+    opacity: interpolate(p.get(), [0, morphLanding.face], [1, 0], Extrapolation.CLAMP),
+  }));
+
   // The page shows once the shape has mostly covered the screen, settling in
   // from just under full size; on the way back it goes first.
   const page = useAnimatedStyle(() => {
@@ -175,6 +181,15 @@ export function MorphScreen({ color, children }: { color: string; children: Reac
             face,
           ]}>
           {origin.face}
+        </Animated.View>
+      )}
+      {origin.cover && !reduced && (
+        <Animated.View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={[StyleSheet.absoluteFill, cover]}>
+          {origin.cover}
         </Animated.View>
       )}
       <Animated.View

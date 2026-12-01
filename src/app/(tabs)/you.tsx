@@ -1,7 +1,6 @@
 import { type Href, router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -9,7 +8,9 @@ import { TAB_BAR_HEIGHT, tabBarBottom } from "@/components/AppTabs";
 import { BottomFade } from "@/components/BottomFade";
 import { TodayHabits } from "@/components/habits/TodayHabits";
 import { PressableScale } from "@/components/PressableScale";
+import { RevealScope, RevealView, Stagger } from "@/components/reveal/Reveal";
 import { CountUp } from "@/components/you/CountUp";
+import { SectionPill } from "@/components/you/SectionPill";
 import { EmotionalPortrait } from "@/components/inner/EmotionalPortrait";
 import { look } from "@/components/inner/look";
 import { useInnerWorld } from "@/components/inner/useInnerWorld";
@@ -38,8 +39,6 @@ import {
   wordCount,
   writingSince,
 } from "@/insights/youStats";
-import { fillIn, growIn } from "@/theme/motionCurves";
-import { useReduceMotion } from "@/theme/useReduceMotion";
 import {
   fonts,
   MOOD_LABELS,
@@ -70,7 +69,6 @@ export default function YouScreen() {
   const colors = useColors();
   const moodColor = useMoodColor();
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReduceMotion();
   const entries = useEntries();
   const { mode, store, changed } = useData();
   const today = useMemo(() => dayKey(new Date()), []);
@@ -158,7 +156,7 @@ export default function YouScreen() {
         }}
       >
         <Wash />
-        <View style={styles.profile}>
+        <RevealView style={styles.profile}>
           <View style={[styles.avatar, { backgroundColor: colors.surface }]}>
             <Text style={[styles.initial, { color: colors.text }]}>
               {initial}
@@ -210,44 +208,22 @@ export default function YouScreen() {
               Writing since {monthTitle(since)}
             </Text>
           )}
-        </View>
+        </RevealView>
 
-        <Text
-          style={[look.italic, styles.tagline, { color: colors.textSecondary }]}
-        >
-          Getting to know yourself, slowly.
-        </Text>
+        <RevealView>
+          <Text
+            style={[look.italic, styles.tagline, { color: colors.textSecondary }]}
+          >
+            Getting to know yourself, slowly.
+          </Text>
+        </RevealView>
 
-        <View
-          style={[styles.tabs, { backgroundColor: colors.dock }]}
-          accessibilityRole="tablist"
-        >
-          {TABS.map((t) => (
-            <PressableScale
-              key={t.id}
-              onPress={() => setTab(t.id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === t.id }}
-              style={[
-                styles.tab,
-                tab === t.id && { backgroundColor: colors.knob },
-              ]}
-            >
-              <Text
-                style={[
-                  type.callout,
-                  {
-                    color: tab === t.id ? colors.onKnob : colors.onDock,
-                    fontFamily: fonts.semibold,
-                  },
-                ]}
-              >
-                {t.label}
-              </Text>
-            </PressableScale>
-          ))}
-        </View>
+        <RevealView>
+          <SectionPill tabs={TABS} value={tab} onChange={setTab} />
+        </RevealView>
 
+        {/* Each section builds itself as it opens, from the first step. */}
+        <RevealScope key={tab}>
         {tab !== "overview" && !inner.v && (
           <Text style={[look.italic, { color: colors.textSecondary }]}>
             Reading your journal…
@@ -258,7 +234,7 @@ export default function YouScreen() {
         {tab === "growth" && inner.v && <GrowthSection w={inner} />}
 
         {tab === "overview" && (
-          <>
+          <Stagger>
             {inner.v && <EmotionalPortrait profile={inner.v.profile} />}
 
             <View style={[styles.card, { backgroundColor: colors.surface }]}>
@@ -290,12 +266,9 @@ export default function YouScreen() {
                       ]}
                     >
                       {k && (
-                        <Animated.View
-                          entering={
-                            reduceMotion
-                              ? undefined
-                              : fillIn(kept.slice(0, i).filter(Boolean).length)
-                          }
+                        <RevealView
+                          variant="dot"
+                          index={kept.slice(0, i).filter(Boolean).length}
                           style={[
                             StyleSheet.absoluteFill,
                             styles.weekFill,
@@ -380,9 +353,10 @@ export default function YouScreen() {
                 >
                   {[4, 3, 2, 1, 0].map((lvl, i) =>
                     mix[lvl] > 0 ? (
-                      <Animated.View
+                      <RevealView
                         key={lvl}
-                        entering={reduceMotion ? undefined : growIn(i)}
+                        variant="bar"
+                        index={i}
                         style={[
                           styles.mixPart,
                           {
@@ -595,8 +569,9 @@ export default function YouScreen() {
                 {mode === "sample" ? "Sample month" : "This phone"} ›
               </Text>
             </PressableScale>
-          </>
+          </Stagger>
         )}
+        </RevealScope>
       </ScrollView>
       <BottomFade
         height={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl}

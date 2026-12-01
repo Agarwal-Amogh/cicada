@@ -1,15 +1,16 @@
 import { type Href, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
+import { DockFace, TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
 import { BottomFade } from '@/components/BottomFade';
 import { Icon } from '@/components/Icon';
 import { JournalCard } from '@/components/journal/JournalCard';
 import { InsightNote } from '@/components/journal/InsightNote';
 import { SupportCard } from '@/components/journal/SupportCard';
 import { PressableScale } from '@/components/PressableScale';
+import { RevealView } from '@/components/reveal/Reveal';
 import { useData, useDays, useDeletedEntries, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
 import { journalColumns } from '@/domain/journalColumns';
@@ -64,9 +65,26 @@ export default function JournalScreen() {
   );
 
   const open = (id: string) => router.push({ pathname: '/entry/[id]', params: { id } });
+  const { height: windowHeight } = useWindowDimensions();
+  const fadeHeight = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl;
+  // Where cards can be seen: below the status bar, above the dock.
+  const visible = useMemo(
+    () => ({ top: insets.top, bottom: windowHeight - tabBarBottom(insets.bottom) - TAB_BAR_HEIGHT }),
+    [insets.top, insets.bottom, windowHeight],
+  );
+  // What lies over the cards here, for an entry shrinking home to land under.
+  const cover = useMemo(
+    () => (
+      <>
+        <BottomFade height={fadeHeight} />
+        <DockFace />
+      </>
+    ),
+    [fadeHeight],
+  );
 
   const header = (
-    <View style={styles.header}>
+    <RevealView index={0} style={styles.header}>
       <View style={styles.titleRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.titleLine}>
@@ -97,7 +115,7 @@ export default function JournalScreen() {
       ) : (
         note && <InsightNote note={note} onSeeWhy={() => router.navigate('/you')} />
       )}
-    </View>
+    </RevealView>
   );
 
   return (
@@ -112,8 +130,11 @@ export default function JournalScreen() {
         <View style={styles.columns}>
           {columns.map((col, i) => (
             <View key={i} style={styles.column}>
-              {col.map((e) => (
-                <JournalCard key={e.id} entry={e} onPress={() => open(e.id)} />
+              {/* The page builds row by row, left then right (RevealPage). */}
+              {col.map((e, j) => (
+                <RevealView key={e.id} index={1 + j * 2 + i}>
+                  <JournalCard entry={e} onPress={() => open(e.id)} cover={cover} visible={visible} />
+                </RevealView>
               ))}
             </View>
           ))}
@@ -133,7 +154,7 @@ export default function JournalScreen() {
         pointerEvents="none"
         style={[styles.statusBar, { height: insets.top, backgroundColor: colors.background }]}
       />
-      <BottomFade height={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl} />
+      <BottomFade height={fadeHeight} />
     </View>
   );
 }

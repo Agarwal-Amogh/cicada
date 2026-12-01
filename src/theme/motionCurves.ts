@@ -58,6 +58,17 @@ export const morphLanding = { face: 0.3, releasePx: 0.5 } as const;
 // finger at this fraction, so the edge is felt rather than hit.
 export const pageRubberBand = 0.25;
 
+// A page or section arriving builds itself, one piece after another (Board:
+// the founder's "kept" video): blocks rise and settle in, dots pop in, bar
+// segments grow from the left. `delay` is before the first piece, `stagger`
+// between pieces, and pieces past `maxSteps` come in with the last step so a
+// long list never keeps the eye waiting.
+export const reveal = {
+  block: { duration: 460, delay: 0, stagger: 55, maxSteps: 8, rise: 16, scale: 0.96 },
+  dot: { duration: 380, delay: 160, stagger: 70, maxSteps: 7, scale: 0.4 },
+  bar: { duration: 600, delay: 220, stagger: 60, maxSteps: 5, scale: 0.2 },
+} as const;
+
 // The reduce-motion stand-in for a slide or spring: a short fade, out quicker
 // than in. Pass to withTiming.
 export const reduceFade = {

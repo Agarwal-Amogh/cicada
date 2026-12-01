@@ -24,6 +24,12 @@ export type MorphOrigin = {
    * shape landing is the thing itself.
    */
   face?: ReactNode;
+  /**
+   * What sits on top of the thing where it lives (the dock, the + and the
+   * fade over Journal), drawn over the shape as it lands so the thing lands
+   * under them, as it really is.
+   */
+  cover?: ReactNode;
 };
 
 let pending: MorphOrigin | null = null;
@@ -37,8 +43,10 @@ export function takeMorphOrigin(): MorphOrigin | null {
 /** Measures `view` on screen, keeps it as the next screen's origin, then calls `go`. */
 export function openFrom(
   view: ViewRef | null,
-  look: Pick<MorphOrigin, 'radius' | 'color' | 'border' | 'shape' | 'face'>,
+  look: Pick<MorphOrigin, 'radius' | 'color' | 'border' | 'shape' | 'face' | 'cover'>,
   go: () => void,
+  /** Ignore the tap unless at least `fraction` of the thing shows between `top` and `bottom`. */
+  visible?: { top: number; bottom: number; fraction: number },
 ) {
   if (!view) {
     pending = null;
@@ -46,6 +54,10 @@ export function openFrom(
     return;
   }
   view.measureInWindow((x, y, width, height) => {
+    if (visible && height > 0) {
+      const shown = Math.min(y + height, visible.bottom) - Math.max(y, visible.top);
+      if (shown / height < visible.fraction) return;
+    }
     pending = width > 0 && height > 0 ? { x, y, width, height, ...look } : null;
     go();
   });

@@ -2,6 +2,7 @@ import { type Href, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PressableScale } from '@/components/PressableScale';
+import { Stagger } from '@/components/reveal/Reveal';
 import { formatDay, shortDate } from '@/domain/dates';
 import { letGo, letGoId } from '@/insights/explore/letGo';
 import { fonts, space, type, useColors } from '@/theme/tokens';
@@ -32,7 +33,7 @@ export function PatternsSection({ w }: { w: InnerWorld }) {
   const receipt = useReceipt(w);
   const v = w.v!;
   return (
-    <>
+    <Stagger>
       {v.chains.length === 0 ? (
         <Card label="RECURRING PATTERNS">
           <Learning>When the same few things keep following each other across days, the chain shows up here.</Learning>
@@ -94,7 +95,7 @@ export function PatternsSection({ w }: { w: InnerWorld }) {
       <PressableScale onPress={() => router.push('/patterns' as Href)} accessibilityRole="button" style={styles.link}>
         <Text style={[type.callout, { color: colors.accent, fontFamily: fonts.semibold }]}>Sleep, steps and screen-time patterns ›</Text>
       </PressableScale>
-    </>
+    </Stagger>
   );
 }
 
@@ -102,7 +103,7 @@ export function PatternsSection({ w }: { w: InnerWorld }) {
 export function PeopleSection({ w }: { w: InnerWorld }) {
   const v = w.v!;
   return (
-    <>
+    <Stagger>
       {v.map.nodes.length < 3 ? (
         <Card label="YOUR WORLD">
           <Learning>Once a few people, feelings or situations come up on more than one day, your world takes shape here.</Learning>
@@ -125,7 +126,7 @@ export function PeopleSection({ w }: { w: InnerWorld }) {
           ))}
         </Card>
       )}
-    </>
+    </Stagger>
   );
 }
 
@@ -141,7 +142,7 @@ export function GrowthSection({ w }: { w: InnerWorld }) {
     w.changed();
   };
   return (
-    <>
+    <Stagger>
       <ThenAndNowCard data={v.change} />
       <ExperimentLab
         experiments={w.experiments}
@@ -250,7 +251,7 @@ export function GrowthSection({ w }: { w: InnerWorld }) {
           </View>
         )}
       </Card>
-    </>
+    </Stagger>
   );
 }
 

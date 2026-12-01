@@ -1,11 +1,12 @@
 import { type Href, router, usePathname } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
-import { type ReactNode, useEffect } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   type SharedValue,
   interpolateColor,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -15,8 +16,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DOCK_SIDE, TAB_BAR_HEIGHT, TAB_WIDTH, tabBarBottom } from '@/components/dock';
-import { WriteButton } from '@/components/journal/WriteButton';
+import { PlusFace, WriteButton } from '@/components/journal/WriteButton';
 import { PressableScale } from '@/components/PressableScale';
+import { RevealPage } from '@/components/reveal/Reveal';
 import { pageRubberBand, reduceFade, springs } from '@/theme/motionCurves';
 import { useReduceMotion } from '@/theme/useReduceMotion';
 import { fonts, radius, useColors } from '@/theme/tokens';
@@ -140,6 +142,29 @@ export function AppTabs() {
   );
 }
 
+/**
+ * A still copy of the dock on Journal (knob on Journal) and the +, for a
+ * growing entry to land under, as the real card sits under them.
+ */
+export function DockFace() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <>
+      <View style={[styles.bar, { bottom: tabBarBottom(insets.bottom), left: DOCK_SIDE + insets.left, backgroundColor: colors.dock }]}>
+        <View style={[styles.knob, { backgroundColor: colors.knob }]} />
+        <View style={styles.tab}>
+          <Text style={[styles.label, { color: colors.onKnob }]}>Journal</Text>
+        </View>
+        <View style={styles.tab}>
+          <Text style={[styles.label, { color: colors.onDockSecondary }]}>You</Text>
+        </View>
+      </View>
+      <PlusFace />
+    </>
+  );
+}
+
 // One page, placed beside the other and moved by the shared progress. Both
 // stay mounted so a swipe always has the next page to show.
 function Page({
@@ -156,12 +181,29 @@ function Page({
   children: ReactNode;
 }) {
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: (index - progress.get()) * width }] }));
+  // Each time the page starts coming into view, it builds itself again
+  // (RevealPage): the count goes up on the UI thread, and as React state for
+  // the few JS-side animations.
+  const arrival = useSharedValue(0);
+  const [count, setCount] = useState(0);
+  useAnimatedReaction(
+    () => Math.abs(index - progress.get()) < 0.999,
+    (seen, was) => {
+      if (seen && !was) {
+        const n = arrival.get() + 1;
+        arrival.set(n);
+        scheduleOnRN(setCount, n);
+      }
+    },
+  );
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, style]}
       importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}
       accessibilityElementsHidden={!focused}>
-      {children}
+      <RevealPage arrival={arrival} count={count}>
+        {children}
+      </RevealPage>
     </Animated.View>
   );
 }
