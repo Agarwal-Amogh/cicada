@@ -33,6 +33,7 @@ const light = {
   /** A faint ring that keeps the palest mood dot visible. */
   moodRing: 'rgba(31, 39, 68, 0.10)',
   scrim: 'rgba(20, 24, 38, 0.32)',
+  shadow: '#141826',
   /** Only for actions that destroy something for good. */
   danger: '#B3362B',
   onDanger: '#FFFFFF',
@@ -61,6 +62,7 @@ const dark: typeof light = {
   wash2: '#23263A',
   moodRing: 'rgba(238, 232, 223, 0.12)',
   scrim: 'rgba(0, 0, 0, 0.50)',
+  shadow: '#000000',
   danger: '#FF8A7F',
   onDanger: '#1A0503',
 };
