@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { openFrom, type ViewRef } from '@/components/morph/origin';
 import { PressableScale } from '@/components/PressableScale';
 import { startOfDay } from '@/domain/dates';
 import { CARD_MAX_LINES, entryMood } from '@/domain/journalColumns';
@@ -20,10 +22,14 @@ export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress:
   const d = startOfDay(entry.day);
   const words = plainText(entry.body).replace(/\s*\n\s*/g, ' ');
   const short = words.trim().length < 40;
+  // The entry grows out of this card and shrinks back into it.
+  const ref = useRef<ViewRef>(null);
+  const open = () => openFrom(ref.current, { radius: radius.lg, color: colors.surface, shape: 'card' }, onPress);
 
   return (
+    <View ref={ref} collapsable={false}>
     <PressableScale
-      onPress={onPress}
+      onPress={open}
       accessibilityRole="button"
       accessibilityLabel={`${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}. ${entry.title ?? entry.body}`}
       accessibilityHint="Opens the entry"
@@ -42,6 +48,7 @@ export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress:
         {words}
       </Text>
     </PressableScale>
+    </View>
   );
 }
 

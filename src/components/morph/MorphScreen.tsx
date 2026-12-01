@@ -1,0 +1,130 @@
+import { usePreventRemove } from 'expo-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { type MorphOrigin, takeMorphOrigin } from '@/components/morph/origin';
+import { morph, reduceFade } from '@/theme/motionCurves';
+
+// A screen that grows out of what was tapped and shrinks back into it
+// (Motion: `morph`). The + grows as a circle until it covers the screen; a
+// card grows into the full page. Leaving by any route (Back, a close button,
+// saving, deleting) plays it in reverse first, then the screen goes.
+//
+// Only a plain shape moves (Motion rule 16: the card shape is an absolute,
+// childless view, so its frame can animate without a layout pass). The page
+// itself fades in once the shape has mostly grown, and out first on the way back.
+//
+// The route needs `presentation: 'transparentModal'` and `animation: 'none'`,
+// so the screen under it stays visible while the shape grows.
+export function MorphScreen({ color, children }: { color: string; children: ReactNode }) {
+  const { width: W, height: H } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const [origin] = useState<MorphOrigin>(
+    () =>
+      takeMorphOrigin() ?? {
+        // Opened from somewhere with no origin: grow gently from the middle.
+        x: W * 0.06,
+        y: H * 0.06,
+        width: W * 0.88,
+        height: H * 0.88,
+        radius: 24,
+        color,
+        shape: 'card',
+      },
+  );
+  const p = useSharedValue(0);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    p.set(reduced ? withTiming(1, reduceFade.in) : withSpring(1, morph.open));
+  }, [p, reduced]);
+
+  // Any way of leaving is held until the shape has shrunk back, then repeated.
+  usePreventRemove(!leaving, ({ repeat }) => {
+    setLeaving(true);
+    Keyboard.dismiss();
+    const done = () => {
+      'worklet';
+      scheduleOnRN(repeat);
+    };
+    p.set(reduced ? withTiming(0, reduceFade.out, done) : withSpring(0, morph.close, done));
+  });
+
+  // The circle: a disc big enough to cover the screen from the +'s centre,
+  // scaled down to the + at the start. Uniform scale keeps it round.
+  const cx = origin.x + origin.width / 2;
+  const cy = origin.y + origin.height / 2;
+  const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  const disc = reach * 2;
+  const startScale = origin.width / disc;
+
+  const shell = useAnimatedStyle(() => {
+    const v = p.get();
+    const backgroundColor = interpolateColor(v, [0, 0.5], [origin.color, color]);
+    if (reduced) return { backgroundColor: color, opacity: v };
+    if (origin.shape === 'circle') {
+      return {
+        backgroundColor,
+        transform: [{ scale: interpolate(v, [0, 1], [startScale, 1]) }],
+      };
+    }
+    return {
+      backgroundColor,
+      left: interpolate(v, [0, 1], [origin.x, 0]),
+      top: interpolate(v, [0, 1], [origin.y, 0]),
+      width: interpolate(v, [0, 1], [origin.width, W]),
+      height: interpolate(v, [0, 1], [origin.height, H]),
+      borderRadius: interpolate(v, [0, 1], [origin.radius, 0]),
+    };
+  });
+
+  // The page shows once the shape has mostly covered the screen, settling in
+  // from just under full size; on the way back it goes first.
+  const page = useAnimatedStyle(() => {
+    const v = p.get();
+    if (reduced) return { opacity: v };
+    return {
+      opacity: interpolate(v, [0.5, 0.95], [0, 1], Extrapolation.CLAMP),
+      transform: [{ scale: interpolate(v, [0.5, 1], [0.97, 1], Extrapolation.CLAMP) }],
+    };
+  });
+
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      {origin.shape === 'circle' && !reduced ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            { position: 'absolute', width: disc, height: disc, borderRadius: disc / 2, left: cx - disc / 2, top: cy - disc / 2 },
+            shell,
+          ]}
+        />
+      ) : (
+        // The card's frame is animated, so it is pinned by its top left only.
+        <Animated.View pointerEvents="none" style={[reduced ? StyleSheet.absoluteFill : styles.card, shell]} />
+      )}
+      <Animated.View
+        style={[StyleSheet.absoluteFill, page]}
+        pointerEvents={leaving ? 'none' : 'auto'}
+        importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={leaving}>
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { position: 'absolute' },
+});

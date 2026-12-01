@@ -9,7 +9,6 @@ import { Icon } from '@/components/Icon';
 import { JournalCard } from '@/components/journal/JournalCard';
 import { InsightNote } from '@/components/journal/InsightNote';
 import { SupportCard } from '@/components/journal/SupportCard';
-import { WriteButton } from '@/components/journal/WriteButton';
 import { PressableScale } from '@/components/PressableScale';
 import { useData, useDays, useDeletedEntries, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
@@ -23,7 +22,8 @@ const SUPPORT_DISMISSED = 'support-dismissed';
 // The Journal screen (Decisions 0013 and 0014, the "kept" look): the big
 // title with the count, a calendar button, one insight note
 // when there is something real to say, then every entry as its own card in
-// two columns, and the +.
+// two columns. The + lives with the dock (AppTabs), so it can shrink away
+// as the pages move to You.
 export default function JournalScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -134,7 +134,6 @@ export default function JournalScreen() {
         style={[styles.statusBar, { height: insets.top, backgroundColor: colors.background }]}
       />
       <BottomFade height={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl} />
-      <WriteButton onPress={() => router.push('/write')} />
     </View>
   );
 }

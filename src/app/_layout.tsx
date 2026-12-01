@@ -40,6 +40,9 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  // Screens that grow out of what was tapped (MorphScreen) draw their own
+  // opening over the screen below, so the stack adds no animation of its own.
+  const morphing = { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } } as const;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <ThemeProvider
@@ -48,11 +51,11 @@ export default function RootLayout() {
         <DataProvider>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="write" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="write" options={morphing} />
             <Stack.Screen name="report" />
             <Stack.Screen name="sources" />
             <Stack.Screen name="habits" />
-            <Stack.Screen name="entry/[id]" />
+            <Stack.Screen name="entry/[id]" options={morphing} />
             <Stack.Screen name="deleted" />
             <Stack.Screen name="calendar" />
             <Stack.Screen name="patterns" />

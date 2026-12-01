@@ -68,6 +68,8 @@ And look at the change on a real phone, in dark mode at least.
    - every press uses `PressableScale`;
    - every animation has a reduce-motion path (`useReduceMotion`);
    - Android Back closes the top sheet or card first.
+   - Journal and You are one swipeable pager in `AppTabs`: one `progress` (0 Journal, 1 You) moves the pages, the knob, the labels and the +. The + lives in `AppTabs`, not in the Journal screen. Dock sizes are in `src/components/dock.ts`.
+   - `write` and `entry/[id]` grow out of what was tapped (`MorphScreen`, routes use `transparentModal` with no stack animation). To open one from a new place, call `openFrom(ref, look, go)` from `components/morph/origin.ts` so it has a starting point; without it the page grows gently from the middle.
 9. **Apple's own apps are the reference** for layout, type and motion (Apple Journal especially).
 
 ## Photos, voice and dictation

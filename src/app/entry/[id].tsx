@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DayStats } from '@/components/DayStats';
 import { FloatingPane } from '@/components/FloatingPane';
 import { Icon } from '@/components/Icon';
+import { MorphScreen } from '@/components/morph/MorphScreen';
 import { PressableScale } from '@/components/PressableScale';
 import { RichBody } from '@/components/RichBody';
 import { useDayStats } from '@/components/useDayStats';
@@ -114,185 +115,187 @@ export default function EntryScreen() {
   const deleted = !!entry?.deletedAt;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.page }]}>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xl, paddingBottom: paneBottom + space.xxl }]}>
-        {entry === null && (
-          <Text style={[type.entry, { color: colors.textSecondary }]}>This entry has been deleted for good.</Text>
-        )}
-        {entry && (
-          <>
-            <Text style={[type.caption, { color: colors.textSecondary }]}>{formatEntryTime(entry.createdAt)}</Text>
-            {entry.title && (
-              <Text style={[type.title, { color: colors.text }]} accessibilityRole="header">
-                {entry.title}
-              </Text>
-            )}
-            {photos.map((uri) => (
-              <Image key={uri} source={{ uri }} style={[styles.photo, { backgroundColor: colors.elevated }]} contentFit="cover" accessibilityLabel="Photo" />
-            ))}
-            <Body entry={entry} spoken={read.usedVoice === 'elevenlabs' && read.state === 'playing' ? read.word : -1} words={read.words} />
-            {mood !== null && (
-              <View style={[styles.mood, { backgroundColor: colors.accentTint }]}>
-                <View style={[styles.dot, { backgroundColor: moodColor(mood), borderColor: colors.moodRing }]} />
-                <Text style={[type.callout, { color: colors.text }]}>Felt {MOOD_LABELS[moodLevel(mood)].toLowerCase()}</Text>
-              </View>
-            )}
-          </>
-        )}
-      </ScrollView>
+    <MorphScreen color={colors.page}>
+      <View style={[styles.screen, { backgroundColor: colors.page }]}>
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xl, paddingBottom: paneBottom + space.xxl }]}>
+          {entry === null && (
+            <Text style={[type.entry, { color: colors.textSecondary }]}>This entry has been deleted for good.</Text>
+          )}
+          {entry && (
+            <>
+              <Text style={[type.caption, { color: colors.textSecondary }]}>{formatEntryTime(entry.createdAt)}</Text>
+              {entry.title && (
+                <Text style={[type.title, { color: colors.text }]} accessibilityRole="header">
+                  {entry.title}
+                </Text>
+              )}
+              {photos.map((uri) => (
+                <Image key={uri} source={{ uri }} style={[styles.photo, { backgroundColor: colors.elevated }]} contentFit="cover" accessibilityLabel="Photo" />
+              ))}
+              <Body entry={entry} spoken={read.usedVoice === 'elevenlabs' && read.state === 'playing' ? read.word : -1} words={read.words} />
+              {mood !== null && (
+                <View style={[styles.mood, { backgroundColor: colors.accentTint }]}>
+                  <View style={[styles.dot, { backgroundColor: moodColor(mood), borderColor: colors.moodRing }]} />
+                  <Text style={[type.callout, { color: colors.text }]}>Felt {MOOD_LABELS[moodLevel(mood)].toLowerCase()}</Text>
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
 
-      {open === 'day' && d && (
-        <FloatingPane bottom={paneBottom}>
-          <View>
-            <Text style={[type.headline, { color: colors.text }]}>
-              {WEEKDAYS[d.getDay()]}, {d.getDate()} {MONTHS[d.getMonth()]}
-            </Text>
-            <Text style={[type.caption, { color: colors.textSecondary }]}>From Health Connect and screen time</Text>
-          </View>
-          {stats ? <DayStats {...stats} /> : <Text style={[type.caption, { color: colors.textSecondary }]}>Loading…</Text>}
-          <PressableScale
-            onPress={() => {
-              setOpen('none');
-              router.push('/patterns' as Href);
-            }}
-            accessibilityRole="button">
-            <Text style={[type.callout, { color: colors.accent, fontFamily: fonts.semibold }]}>See your patterns ›</Text>
-          </PressableScale>
-        </FloatingPane>
-      )}
-
-      {open === 'menu' && (
-        <FloatingPane bottom={paneBottom} style={styles.menu}>
-          <PressableScale
-            onPress={() => {
-              setOpen('none');
-              read.stop();
-              if (entry) router.push({ pathname: '/write', params: { id: entry.id } });
-            }}
-            accessibilityRole="button"
-            style={styles.menuItem}>
-            <Icon name="edit" color={colors.text} />
-            <Text style={[styles.menuText, { color: colors.text }]}>Edit</Text>
-          </PressableScale>
-          <PressableScale onPress={() => setOpen('voice')} accessibilityRole="button" style={styles.menuItem}>
-            <Icon name="voice" color={colors.text} />
+        {open === 'day' && d && (
+          <FloatingPane bottom={paneBottom}>
             <View>
-              <Text style={[styles.menuText, { color: colors.text }]}>Reading voice</Text>
-              <Text style={[type.caption, { color: colors.textSecondary }]}>
-                {voice === 'elevenlabs' ? 'ElevenLabs' : voice === 'phone' ? 'Phone voice, on device' : 'Not chosen yet'}
+              <Text style={[type.headline, { color: colors.text }]}>
+                {WEEKDAYS[d.getDay()]}, {d.getDate()} {MONTHS[d.getMonth()]}
+              </Text>
+              <Text style={[type.caption, { color: colors.textSecondary }]}>From Health Connect and screen time</Text>
+            </View>
+            {stats ? <DayStats {...stats} /> : <Text style={[type.caption, { color: colors.textSecondary }]}>Loading…</Text>}
+            <PressableScale
+              onPress={() => {
+                setOpen('none');
+                router.push('/patterns' as Href);
+              }}
+              accessibilityRole="button">
+              <Text style={[type.callout, { color: colors.accent, fontFamily: fonts.semibold }]}>See your patterns ›</Text>
+            </PressableScale>
+          </FloatingPane>
+        )}
+
+        {open === 'menu' && (
+          <FloatingPane bottom={paneBottom} style={styles.menu}>
+            <PressableScale
+              onPress={() => {
+                setOpen('none');
+                read.stop();
+                if (entry) router.push({ pathname: '/write', params: { id: entry.id } });
+              }}
+              accessibilityRole="button"
+              style={styles.menuItem}>
+              <Icon name="edit" color={colors.text} />
+              <Text style={[styles.menuText, { color: colors.text }]}>Edit</Text>
+            </PressableScale>
+            <PressableScale onPress={() => setOpen('voice')} accessibilityRole="button" style={styles.menuItem}>
+              <Icon name="voice" color={colors.text} />
+              <View>
+                <Text style={[styles.menuText, { color: colors.text }]}>Reading voice</Text>
+                <Text style={[type.caption, { color: colors.textSecondary }]}>
+                  {voice === 'elevenlabs' ? 'ElevenLabs' : voice === 'phone' ? 'Phone voice, on device' : 'Not chosen yet'}
+                </Text>
+              </View>
+            </PressableScale>
+            <View style={[styles.hair, { backgroundColor: colors.line }]} />
+            <PressableScale
+              onPress={() => {
+                setOpen('none');
+                setConfirming(true);
+              }}
+              accessibilityRole="button"
+              style={styles.menuItem}>
+              <Icon name="trash" color={colors.danger} />
+              <Text style={[styles.menuText, { color: colors.danger }]}>Delete</Text>
+            </PressableScale>
+          </FloatingPane>
+        )}
+
+        {open === 'voice' && (
+          <FloatingPane bottom={paneBottom}>
+            <Text style={[type.headline, { color: colors.text }]}>Hear it in a natural voice?</Text>
+            <Text style={[type.body, { color: colors.textSecondary }]}>
+              ElevenLabs makes the voice. To do that, this entry’s words leave your phone and go to ElevenLabs. Nothing else is sent:
+              no mood, no health data, no other entries.
+            </Text>
+            {elevenLabsAvailable() && (
+              <PressableScale
+                onPress={() => chooseVoice('elevenlabs')}
+                accessibilityRole="button"
+                style={[styles.button, { backgroundColor: colors.accent }]}>
+                <Text style={[styles.buttonText, { color: colors.onAccent }]}>Use ElevenLabs</Text>
+              </PressableScale>
+            )}
+            <PressableScale
+              onPress={() => chooseVoice('phone')}
+              accessibilityRole="button"
+              style={[styles.button, { backgroundColor: colors.elevated }]}>
+              <Text style={[styles.buttonText, { color: colors.text }]}>Use the phone’s own voice</Text>
+            </PressableScale>
+            <PressableScale onPress={() => setOpen('none')} accessibilityRole="button" style={styles.notNow}>
+              <Text style={[type.callout, { color: colors.textSecondary }]}>Not now</Text>
+            </PressableScale>
+          </FloatingPane>
+        )}
+
+        {/* The bar: in the tab bar's place, coming up as the tab bar goes (4C). */}
+        <Animated.View
+          entering={reduceMotion ? undefined : dockSwap.in}
+          style={[styles.bar, { bottom: barBottom, left: DOCK_SIDE + insets.left, right: DOCK_SIDE + insets.right }]}>
+          <PressableScale
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            style={[styles.round, { backgroundColor: colors.dock }]}>
+            <Icon name="down" color={colors.onDock} />
+          </PressableScale>
+          {read.state === 'idle' ? (
+            <PressableScale
+              onPress={() => setOpen(open === 'day' ? 'none' : 'day')}
+              disabled={!entry}
+              accessibilityRole="button"
+              accessibilityLabel={`That day: ${chip || 'no data'}`}
+              accessibilityState={{ expanded: open === 'day' }}
+              style={[styles.chip, { backgroundColor: colors.dock }]}>
+              {mood !== null && <View style={[styles.dot, { backgroundColor: moodColor(mood), borderColor: colors.moodRing }]} />}
+              <Text numberOfLines={1} style={[styles.chipText, { color: colors.onDock }]}>
+                {chip || 'That day'}
+              </Text>
+              <Icon name={open === 'day' ? 'down' : 'up'} size={14} color={colors.onDockSecondary} />
+            </PressableScale>
+          ) : (
+            <View style={[styles.chip, { backgroundColor: colors.dock }]} accessibilityLiveRegion="polite">
+              <Text style={[styles.chipText, { color: colors.onDock, fontVariant: ['tabular-nums'] }]}>
+                {read.state === 'loading' ? 'Getting the voice…' : clock(read.elapsed)}
+              </Text>
+              <Text style={[type.caption, { color: colors.onDockSecondary }]}>
+                {read.usedVoice === 'elevenlabs' ? 'ElevenLabs' : read.state === 'playing' ? 'Phone voice' : ''}
               </Text>
             </View>
-          </PressableScale>
-          <View style={[styles.hair, { backgroundColor: colors.line }]} />
-          <PressableScale
-            onPress={() => {
-              setOpen('none');
-              setConfirming(true);
-            }}
-            accessibilityRole="button"
-            style={styles.menuItem}>
-            <Icon name="trash" color={colors.danger} />
-            <Text style={[styles.menuText, { color: colors.danger }]}>Delete</Text>
-          </PressableScale>
-        </FloatingPane>
-      )}
-
-      {open === 'voice' && (
-        <FloatingPane bottom={paneBottom}>
-          <Text style={[type.headline, { color: colors.text }]}>Hear it in a natural voice?</Text>
-          <Text style={[type.body, { color: colors.textSecondary }]}>
-            ElevenLabs makes the voice. To do that, this entry’s words leave your phone and go to ElevenLabs. Nothing else is sent:
-            no mood, no health data, no other entries.
-          </Text>
-          {elevenLabsAvailable() && (
+          )}
+          {!deleted && (
             <PressableScale
-              onPress={() => chooseVoice('elevenlabs')}
+              onPress={play}
+              disabled={!entry}
               accessibilityRole="button"
-              style={[styles.button, { backgroundColor: colors.accent }]}>
-              <Text style={[styles.buttonText, { color: colors.onAccent }]}>Use ElevenLabs</Text>
+              accessibilityLabel={read.state === 'idle' ? 'Read aloud' : 'Stop reading'}
+              style={[styles.round, { backgroundColor: colors.dock }]}>
+              <Icon name={read.state === 'idle' ? 'play' : 'stop'} size={16} color={colors.onDock} />
             </PressableScale>
           )}
-          <PressableScale
-            onPress={() => chooseVoice('phone')}
-            accessibilityRole="button"
-            style={[styles.button, { backgroundColor: colors.elevated }]}>
-            <Text style={[styles.buttonText, { color: colors.text }]}>Use the phone’s own voice</Text>
-          </PressableScale>
-          <PressableScale onPress={() => setOpen('none')} accessibilityRole="button" style={styles.notNow}>
-            <Text style={[type.callout, { color: colors.textSecondary }]}>Not now</Text>
-          </PressableScale>
-        </FloatingPane>
-      )}
+          {!deleted && entry && (
+            <PressableScale
+              onPress={() => setOpen(open === 'menu' ? 'none' : 'menu')}
+              accessibilityRole="button"
+              accessibilityLabel="More"
+              accessibilityState={{ expanded: open === 'menu' }}
+              style={[styles.round, { backgroundColor: colors.dock }]}>
+              <Icon name="more" color={colors.onDock} />
+            </PressableScale>
+          )}
+        </Animated.View>
 
-      {/* The bar: in the tab bar's place, coming up as the tab bar goes (4C). */}
-      <Animated.View
-        entering={reduceMotion ? undefined : dockSwap.in}
-        style={[styles.bar, { bottom: barBottom, left: DOCK_SIDE + insets.left, right: DOCK_SIDE + insets.right }]}>
-        <PressableScale
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          style={[styles.round, { backgroundColor: colors.dock }]}>
-          <Icon name="down" color={colors.onDock} />
-        </PressableScale>
-        {read.state === 'idle' ? (
-          <PressableScale
-            onPress={() => setOpen(open === 'day' ? 'none' : 'day')}
-            disabled={!entry}
-            accessibilityRole="button"
-            accessibilityLabel={`That day: ${chip || 'no data'}`}
-            accessibilityState={{ expanded: open === 'day' }}
-            style={[styles.chip, { backgroundColor: colors.dock }]}>
-            {mood !== null && <View style={[styles.dot, { backgroundColor: moodColor(mood), borderColor: colors.moodRing }]} />}
-            <Text numberOfLines={1} style={[styles.chipText, { color: colors.onDock }]}>
-              {chip || 'That day'}
-            </Text>
-            <Icon name={open === 'day' ? 'down' : 'up'} size={14} color={colors.onDockSecondary} />
-          </PressableScale>
-        ) : (
-          <View style={[styles.chip, { backgroundColor: colors.dock }]} accessibilityLiveRegion="polite">
-            <Text style={[styles.chipText, { color: colors.onDock, fontVariant: ['tabular-nums'] }]}>
-              {read.state === 'loading' ? 'Getting the voice…' : clock(read.elapsed)}
-            </Text>
-            <Text style={[type.caption, { color: colors.onDockSecondary }]}>
-              {read.usedVoice === 'elevenlabs' ? 'ElevenLabs' : read.state === 'playing' ? 'Phone voice' : ''}
-            </Text>
-          </View>
+        {confirming && (
+          <ConfirmDialog
+            title="Delete this entry?"
+            message={`It moves to Recently Deleted, where you can restore it for ${KEEP_DAYS} days. Until then it's left out of your patterns.`}
+            confirmLabel="Delete"
+            destructive
+            onConfirm={remove}
+            onCancel={() => setConfirming(false)}
+          />
         )}
-        {!deleted && (
-          <PressableScale
-            onPress={play}
-            disabled={!entry}
-            accessibilityRole="button"
-            accessibilityLabel={read.state === 'idle' ? 'Read aloud' : 'Stop reading'}
-            style={[styles.round, { backgroundColor: colors.dock }]}>
-            <Icon name={read.state === 'idle' ? 'play' : 'stop'} size={16} color={colors.onDock} />
-          </PressableScale>
-        )}
-        {!deleted && entry && (
-          <PressableScale
-            onPress={() => setOpen(open === 'menu' ? 'none' : 'menu')}
-            accessibilityRole="button"
-            accessibilityLabel="More"
-            accessibilityState={{ expanded: open === 'menu' }}
-            style={[styles.round, { backgroundColor: colors.dock }]}>
-            <Icon name="more" color={colors.onDock} />
-          </PressableScale>
-        )}
-      </Animated.View>
-
-      {confirming && (
-        <ConfirmDialog
-          title="Delete this entry?"
-          message={`It moves to Recently Deleted, where you can restore it for ${KEEP_DAYS} days. Until then it's left out of your patterns.`}
-          confirmLabel="Delete"
-          destructive
-          onConfirm={remove}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
-    </View>
+      </View>
+    </MorphScreen>
   );
 }
 

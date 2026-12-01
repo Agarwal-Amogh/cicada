@@ -11,6 +11,7 @@ import { DOCK_SIDE, TAB_BAR_HEIGHT } from '@/components/AppTabs';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FloatingPane } from '@/components/FloatingPane';
 import { Icon } from '@/components/Icon';
+import { MorphScreen } from '@/components/morph/MorphScreen';
 import { PressableScale } from '@/components/PressableScale';
 import { useKeyboardHeight } from '@/components/useKeyboardHeight';
 import { MoodSheet } from '@/components/write/MoodSheet';
@@ -218,237 +219,239 @@ export default function WriteScreen() {
   const written = editing ? formatDay(editing.day) : 'Today';
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.page, paddingTop: insets.top + space.sm }]}>
-      <View style={styles.bar}>
-        <RoundButton label="Back" onPress={() => save(undefined)}>
-          <Icon name="back" color={colors.text} />
-        </RoundButton>
-        <View style={styles.flex} />
-        <PressableScale
-          onPress={() => setPane(pane === 'format' ? 'none' : 'format')}
-          accessibilityRole="button"
-          accessibilityLabel="Format"
-          accessibilityState={{ expanded: pane === 'format' }}
-          style={[styles.aa, { backgroundColor: pane === 'format' ? colors.accent : colors.elevated }]}>
-          <Text style={[styles.aaText, { color: pane === 'format' ? colors.onAccent : colors.text }]}>Aa</Text>
-        </PressableScale>
-        <RoundButton label="More" onPress={() => setPane(pane === 'menu' ? 'none' : 'menu')}>
-          <Icon name="more" color={colors.text} />
-        </RoundButton>
-        <RoundButton
-          label="Done"
-          accent
-          disabled={!canSave}
-          onPress={() => {
-            // The sheet rises from the bottom edge, so the keyboard goes first.
-            Keyboard.dismiss();
-            dictation.stop();
-            setPane('none');
-            setMoodOpen(true);
-          }}>
-          <Text style={[styles.glyph, { color: canSave ? colors.onAccent : colors.textSecondary }]}>✓</Text>
-        </RoundButton>
-      </View>
-
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.page, { paddingBottom: dockBottom + TAB_BAR_HEIGHT + space.xxl }]}>
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Title"
-          placeholderTextColor={colors.textSecondary}
-          style={[styles.title, { color: colors.text }]}
-          returnKeyType="next"
-          onSubmitEditing={() => bodyRef.current?.focus()}
-          submitBehavior="submit"
-        />
-        <View style={[styles.hair, { backgroundColor: colors.line }]} />
-        {prompt && (
-          <Animated.View entering={reduceMotion ? undefined : riseIn()} style={styles.prompt}>
-            <Text style={[styles.promptMark, { color: colors.accent }]}>✦</Text>
-            <Text style={[type.entrySmall, styles.flex, { color: colors.accent }]}>{prompt}</Text>
-            <PressableScale onPress={() => setPrompt(null)} accessibilityRole="button" accessibilityLabel="Remove topic" style={styles.promptX}>
-              <Icon name="close" size={14} color={colors.textSecondary} />
-            </PressableScale>
-          </Animated.View>
-        )}
-        <TextInput
-          ref={bodyRef}
-          value={body}
-          onChangeText={setBody}
-          selection={selection}
-          onSelectionChange={(e) => setSelection(e.nativeEvent.selection)}
-          placeholder="Start writing…"
-          placeholderTextColor={colors.textSecondary}
-          multiline
-          autoFocus={!id}
-          scrollEnabled={false}
-          textAlignVertical="top"
-          onFocus={() => pane !== 'format' && setPane('none')}
-          style={[styles.body, { color: colors.text }]}
-        />
-        {listening && dictation.partial ? (
-          <Text style={[type.entry, { color: colors.textSecondary }]}>{dictation.partial}</Text>
-        ) : null}
-        {photos.map((uri) => (
-          <Animated.View key={uri} entering={reduceMotion ? undefined : riseIn()} exiting={reduceMotion ? undefined : sinkOut}>
-            <Image source={{ uri }} style={[styles.photo, { backgroundColor: colors.elevated }]} contentFit="cover" accessibilityLabel="Photo" />
-            <PressableScale
-              onPress={() => removePhoto(uri)}
-              accessibilityRole="button"
-              accessibilityLabel="Remove photo"
-              style={[styles.remove, { backgroundColor: colors.scrim }]}>
-              <Icon name="close" size={14} color={colors.onAccent} />
-            </PressableScale>
-          </Animated.View>
-        ))}
-      </ScrollView>
-
-      {pane === 'menu' && (
-        <Animated.View
-          entering={reduceMotion ? undefined : riseIn()}
-          exiting={reduceMotion ? undefined : sinkOut}
-          style={[styles.menu, { top: insets.top + space.sm + 52, backgroundColor: colors.surface, borderColor: colors.line, shadowColor: colors.shadow }]}>
-          <View style={styles.menuItem}>
-            <Icon name="calendar" color={colors.text} />
-            <View>
-              <Text style={[styles.menuText, { color: colors.text }]}>Entry date</Text>
-              <Text style={[type.caption, { color: colors.textSecondary }]}>{written}</Text>
-            </View>
-          </View>
-          <View style={[styles.hairM, { backgroundColor: colors.line }]} />
+    <MorphScreen color={colors.page}>
+      <View style={[styles.screen, { backgroundColor: colors.page, paddingTop: insets.top + space.sm }]}>
+        <View style={styles.bar}>
+          <RoundButton label="Back" onPress={() => save(undefined)}>
+            <Icon name="back" color={colors.text} />
+          </RoundButton>
+          <View style={styles.flex} />
           <PressableScale
-            onPress={() => {
-              setPane('none');
-              setConfirming(true);
-            }}
+            onPress={() => setPane(pane === 'format' ? 'none' : 'format')}
             accessibilityRole="button"
-            style={styles.menuItem}>
-            <Icon name="trash" color={colors.danger} />
-            <Text style={[styles.menuText, { color: colors.danger }]}>Delete</Text>
+            accessibilityLabel="Format"
+            accessibilityState={{ expanded: pane === 'format' }}
+            style={[styles.aa, { backgroundColor: pane === 'format' ? colors.accent : colors.elevated }]}>
+            <Text style={[styles.aaText, { color: pane === 'format' ? colors.onAccent : colors.text }]}>Aa</Text>
           </PressableScale>
-        </Animated.View>
-      )}
+          <RoundButton label="More" onPress={() => setPane(pane === 'menu' ? 'none' : 'menu')}>
+            <Icon name="more" color={colors.text} />
+          </RoundButton>
+          <RoundButton
+            label="Done"
+            accent
+            disabled={!canSave}
+            onPress={() => {
+              // The sheet rises from the bottom edge, so the keyboard goes first.
+              Keyboard.dismiss();
+              dictation.stop();
+              setPane('none');
+              setMoodOpen(true);
+            }}>
+            <Text style={[styles.glyph, { color: canSave ? colors.onAccent : colors.textSecondary }]}>✓</Text>
+          </RoundButton>
+        </View>
 
-      {pane === 'format' && (
-        <FloatingPane bottom={paneBottom}>
-          <View style={styles.paneHead}>
-            <Text style={[type.headline, { color: colors.text }]}>Format</Text>
-            <PressableScale onPress={() => setPane('none')} accessibilityRole="button" accessibilityLabel="Close" style={[styles.x, { backgroundColor: colors.elevated }]}>
-              <Icon name="close" size={14} color={colors.text} />
-            </PressableScale>
-          </View>
-          <View style={[styles.segRow, { backgroundColor: colors.elevated }]}>
-            <FormatButton label="Bold" onPress={() => format('**')} text="B" textStyle={{ fontFamily: fonts.bold }} />
-            <FormatButton label="Italic" onPress={() => format('*')} text="I" textStyle={{ fontFamily: fonts.read, fontStyle: 'italic' }} divider />
-            <FormatButton label="Underline" onPress={() => format('__')} text="U" textStyle={{ textDecorationLine: 'underline' }} divider />
-            <FormatButton label="Strikethrough" onPress={() => format('~~')} text="S" textStyle={{ textDecorationLine: 'line-through' }} divider />
-          </View>
-          <View style={[styles.segRow, { backgroundColor: colors.elevated }]}>
-            <FormatButton label="List" onPress={() => format('• ')} text="• List" small />
-            <FormatButton label="Numbered list" onPress={() => format('1. ')} text="1. List" small divider />
-            <FormatButton label="Quote" onPress={() => format('> ')} text="❝ Quote" small divider />
-          </View>
-        </FloatingPane>
-      )}
-
-      {pane === 'ideas' && (
-        <FloatingPane bottom={paneBottom}>
-          <View style={styles.paneHead}>
-            <View style={styles.flex}>
-              <Text style={[type.headline, { color: colors.text }]}>Something to write about</Text>
-              <Text style={[type.caption, { color: colors.textSecondary }]}>From what you’ve written lately</Text>
-            </View>
-            <PressableScale onPress={() => setPane('none')} accessibilityRole="button" accessibilityLabel="Close" style={[styles.x, { backgroundColor: colors.elevated }]}>
-              <Icon name="close" size={14} color={colors.text} />
-            </PressableScale>
-          </View>
-          {ideas.map((idea) => (
-            <PressableScale
-              key={idea}
-              onPress={() => {
-                setPrompt(idea);
-                setPane('none');
-                bodyRef.current?.focus();
-              }}
-              accessibilityRole="button"
-              style={[styles.idea, { backgroundColor: colors.elevated }]}>
-              <Text style={[type.entrySmall, { color: colors.text }]}>{idea}</Text>
-            </PressableScale>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.page, { paddingBottom: dockBottom + TAB_BAR_HEIGHT + space.xxl }]}>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="Title"
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.title, { color: colors.text }]}
+            returnKeyType="next"
+            onSubmitEditing={() => bodyRef.current?.focus()}
+            submitBehavior="submit"
+          />
+          <View style={[styles.hair, { backgroundColor: colors.line }]} />
+          {prompt && (
+            <Animated.View entering={reduceMotion ? undefined : riseIn()} style={styles.prompt}>
+              <Text style={[styles.promptMark, { color: colors.accent }]}>✦</Text>
+              <Text style={[type.entrySmall, styles.flex, { color: colors.accent }]}>{prompt}</Text>
+              <PressableScale onPress={() => setPrompt(null)} accessibilityRole="button" accessibilityLabel="Remove topic" style={styles.promptX}>
+                <Icon name="close" size={14} color={colors.textSecondary} />
+              </PressableScale>
+            </Animated.View>
+          )}
+          <TextInput
+            ref={bodyRef}
+            value={body}
+            onChangeText={setBody}
+            selection={selection}
+            onSelectionChange={(e) => setSelection(e.nativeEvent.selection)}
+            placeholder="Start writing…"
+            placeholderTextColor={colors.textSecondary}
+            multiline
+            autoFocus={!id}
+            scrollEnabled={false}
+            textAlignVertical="top"
+            onFocus={() => pane !== 'format' && setPane('none')}
+            style={[styles.body, { color: colors.text }]}
+          />
+          {listening && dictation.partial ? (
+            <Text style={[type.entry, { color: colors.textSecondary }]}>{dictation.partial}</Text>
+          ) : null}
+          {photos.map((uri) => (
+            <Animated.View key={uri} entering={reduceMotion ? undefined : riseIn()} exiting={reduceMotion ? undefined : sinkOut}>
+              <Image source={{ uri }} style={[styles.photo, { backgroundColor: colors.elevated }]} contentFit="cover" accessibilityLabel="Photo" />
+              <PressableScale
+                onPress={() => removePhoto(uri)}
+                accessibilityRole="button"
+                accessibilityLabel="Remove photo"
+                style={[styles.remove, { backgroundColor: colors.scrim }]}>
+                <Icon name="close" size={14} color={colors.onAccent} />
+              </PressableScale>
+            </Animated.View>
           ))}
-        </FloatingPane>
-      )}
+        </ScrollView>
 
-      <View style={[styles.toolArea, { bottom: dockBottom }]} pointerEvents="box-none">
-        {notice && (
+        {pane === 'menu' && (
           <Animated.View
             entering={reduceMotion ? undefined : riseIn()}
             exiting={reduceMotion ? undefined : sinkOut}
-            style={[styles.notice, { backgroundColor: colors.dock }]}>
-            <Text style={[type.callout, { color: colors.onDock }]}>{notice}</Text>
+            style={[styles.menu, { top: insets.top + space.sm + 52, backgroundColor: colors.surface, borderColor: colors.line, shadowColor: colors.shadow }]}>
+            <View style={styles.menuItem}>
+              <Icon name="calendar" color={colors.text} />
+              <View>
+                <Text style={[styles.menuText, { color: colors.text }]}>Entry date</Text>
+                <Text style={[type.caption, { color: colors.textSecondary }]}>{written}</Text>
+              </View>
+            </View>
+            <View style={[styles.hairM, { backgroundColor: colors.line }]} />
+            <PressableScale
+              onPress={() => {
+                setPane('none');
+                setConfirming(true);
+              }}
+              accessibilityRole="button"
+              style={styles.menuItem}>
+              <Icon name="trash" color={colors.danger} />
+              <Text style={[styles.menuText, { color: colors.danger }]}>Delete</Text>
+            </PressableScale>
           </Animated.View>
         )}
-        <Animated.View entering={reduceMotion ? undefined : dockSwap.in} style={styles.dock}>
-          {listening ? (
-            <View style={[styles.pill, styles.listening, { backgroundColor: colors.dock }]} accessibilityLiveRegion="polite">
-              <View style={[styles.rec, { backgroundColor: colors.danger }]} />
-              <View style={styles.flex}>
-                <Text style={[styles.pillText, { color: colors.onDock }]}>Listening</Text>
-                <Text style={[type.caption, { color: colors.onDockSecondary }]}>On this phone</Text>
-              </View>
-              <PressableScale
-                onPress={dictation.stop}
-                accessibilityRole="button"
-                accessibilityLabel="Stop dictating"
-                style={[styles.stop, { backgroundColor: colors.knob }]}>
-                <Icon name="stop" size={14} color={colors.onKnob} />
+
+        {pane === 'format' && (
+          <FloatingPane bottom={paneBottom}>
+            <View style={styles.paneHead}>
+              <Text style={[type.headline, { color: colors.text }]}>Format</Text>
+              <PressableScale onPress={() => setPane('none')} accessibilityRole="button" accessibilityLabel="Close" style={[styles.x, { backgroundColor: colors.elevated }]}>
+                <Icon name="close" size={14} color={colors.text} />
               </PressableScale>
             </View>
-          ) : (
-            <View style={[styles.pill, { backgroundColor: colors.dock }]}>
-              <DockButton label="Add photos" onPress={addFromLibrary} disabled={photos.length >= MAX_PHOTOS}>
-                <Icon name="photo" size={22} color={colors.onDock} />
-              </DockButton>
-              <DockButton label="Take a photo" onPress={takePhoto} disabled={photos.length >= MAX_PHOTOS}>
-                <Icon name="camera" size={22} color={colors.onDock} />
-              </DockButton>
-              <DockButton label="Dictate" onPress={dictate}>
-                <Icon name="mic" size={22} color={colors.onDock} />
-              </DockButton>
+            <View style={[styles.segRow, { backgroundColor: colors.elevated }]}>
+              <FormatButton label="Bold" onPress={() => format('**')} text="B" textStyle={{ fontFamily: fonts.bold }} />
+              <FormatButton label="Italic" onPress={() => format('*')} text="I" textStyle={{ fontFamily: fonts.read, fontStyle: 'italic' }} divider />
+              <FormatButton label="Underline" onPress={() => format('__')} text="U" textStyle={{ textDecorationLine: 'underline' }} divider />
+              <FormatButton label="Strikethrough" onPress={() => format('~~')} text="S" textStyle={{ textDecorationLine: 'line-through' }} divider />
             </View>
+            <View style={[styles.segRow, { backgroundColor: colors.elevated }]}>
+              <FormatButton label="List" onPress={() => format('• ')} text="• List" small />
+              <FormatButton label="Numbered list" onPress={() => format('1. ')} text="1. List" small divider />
+              <FormatButton label="Quote" onPress={() => format('> ')} text="❝ Quote" small divider />
+            </View>
+          </FloatingPane>
+        )}
+
+        {pane === 'ideas' && (
+          <FloatingPane bottom={paneBottom}>
+            <View style={styles.paneHead}>
+              <View style={styles.flex}>
+                <Text style={[type.headline, { color: colors.text }]}>Something to write about</Text>
+                <Text style={[type.caption, { color: colors.textSecondary }]}>From what you’ve written lately</Text>
+              </View>
+              <PressableScale onPress={() => setPane('none')} accessibilityRole="button" accessibilityLabel="Close" style={[styles.x, { backgroundColor: colors.elevated }]}>
+                <Icon name="close" size={14} color={colors.text} />
+              </PressableScale>
+            </View>
+            {ideas.map((idea) => (
+              <PressableScale
+                key={idea}
+                onPress={() => {
+                  setPrompt(idea);
+                  setPane('none');
+                  bodyRef.current?.focus();
+                }}
+                accessibilityRole="button"
+                style={[styles.idea, { backgroundColor: colors.elevated }]}>
+                <Text style={[type.entrySmall, { color: colors.text }]}>{idea}</Text>
+              </PressableScale>
+            ))}
+          </FloatingPane>
+        )}
+
+        <View style={[styles.toolArea, { bottom: dockBottom }]} pointerEvents="box-none">
+          {notice && (
+            <Animated.View
+              entering={reduceMotion ? undefined : riseIn()}
+              exiting={reduceMotion ? undefined : sinkOut}
+              style={[styles.notice, { backgroundColor: colors.dock }]}>
+              <Text style={[type.callout, { color: colors.onDock }]}>{notice}</Text>
+            </Animated.View>
           )}
-          <PressableScale
-            onPress={() => {
-              Keyboard.dismiss();
-              setPane(pane === 'ideas' ? 'none' : 'ideas');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Something to write about"
-            accessibilityState={{ expanded: pane === 'ideas' }}
-            style={[styles.spark, { backgroundColor: pane === 'ideas' ? colors.accent : colors.dock }]}>
-            <Text style={[styles.sparkGlyph, { color: pane === 'ideas' ? colors.onAccent : colors.onDock }]}>✦</Text>
-          </PressableScale>
-        </Animated.View>
+          <Animated.View entering={reduceMotion ? undefined : dockSwap.in} style={styles.dock}>
+            {listening ? (
+              <View style={[styles.pill, styles.listening, { backgroundColor: colors.dock }]} accessibilityLiveRegion="polite">
+                <View style={[styles.rec, { backgroundColor: colors.danger }]} />
+                <View style={styles.flex}>
+                  <Text style={[styles.pillText, { color: colors.onDock }]}>Listening</Text>
+                  <Text style={[type.caption, { color: colors.onDockSecondary }]}>On this phone</Text>
+                </View>
+                <PressableScale
+                  onPress={dictation.stop}
+                  accessibilityRole="button"
+                  accessibilityLabel="Stop dictating"
+                  style={[styles.stop, { backgroundColor: colors.knob }]}>
+                  <Icon name="stop" size={14} color={colors.onKnob} />
+                </PressableScale>
+              </View>
+            ) : (
+              <View style={[styles.pill, { backgroundColor: colors.dock }]}>
+                <DockButton label="Add photos" onPress={addFromLibrary} disabled={photos.length >= MAX_PHOTOS}>
+                  <Icon name="photo" size={22} color={colors.onDock} />
+                </DockButton>
+                <DockButton label="Take a photo" onPress={takePhoto} disabled={photos.length >= MAX_PHOTOS}>
+                  <Icon name="camera" size={22} color={colors.onDock} />
+                </DockButton>
+                <DockButton label="Dictate" onPress={dictate}>
+                  <Icon name="mic" size={22} color={colors.onDock} />
+                </DockButton>
+              </View>
+            )}
+            <PressableScale
+              onPress={() => {
+                Keyboard.dismiss();
+                setPane(pane === 'ideas' ? 'none' : 'ideas');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Something to write about"
+              accessibilityState={{ expanded: pane === 'ideas' }}
+              style={[styles.spark, { backgroundColor: pane === 'ideas' ? colors.accent : colors.dock }]}>
+              <Text style={[styles.sparkGlyph, { color: pane === 'ideas' ? colors.onAccent : colors.onDock }]}>✦</Text>
+            </PressableScale>
+          </Animated.View>
+        </View>
+
+        <MoodSheet open={moodOpen} onPick={pickMood} onClosed={onMoodClosed} />
+
+        {confirming && (
+          <ConfirmDialog
+            title={editing ? 'Delete this entry?' : 'Throw away this entry?'}
+            message={
+              editing
+                ? `It moves to Recently Deleted, where you can restore it for ${KEEP_DAYS} days.`
+                : 'What you wrote here won’t be saved.'
+            }
+            confirmLabel={editing ? 'Delete' : 'Throw away'}
+            destructive
+            onConfirm={remove}
+            onCancel={() => setConfirming(false)}
+          />
+        )}
       </View>
-
-      <MoodSheet open={moodOpen} onPick={pickMood} onClosed={onMoodClosed} />
-
-      {confirming && (
-        <ConfirmDialog
-          title={editing ? 'Delete this entry?' : 'Throw away this entry?'}
-          message={
-            editing
-              ? `It moves to Recently Deleted, where you can restore it for ${KEEP_DAYS} days.`
-              : 'What you wrote here won’t be saved.'
-          }
-          confirmLabel={editing ? 'Delete' : 'Throw away'}
-          destructive
-          onConfirm={remove}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
-    </View>
+    </MorphScreen>
   );
 }
 

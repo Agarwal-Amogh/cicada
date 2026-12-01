@@ -39,6 +39,18 @@ export const springs = {
   squish: { duration: 480, dampingRatio: 0.7 },
 } as const;
 
+// A screen growing out of what was tapped and shrinking back into it: the +
+// into the writing page, a card into its entry. A big move, so about half a
+// second like a sheet, no bounce, and back is quicker than out.
+export const morph = {
+  open: { duration: 560, dampingRatio: 1 },
+  close: { duration: 440, dampingRatio: 1 },
+} as const;
+
+// A swipe between Journal and You that runs past either end gives way to the
+// finger at this fraction, so the edge is felt rather than hit.
+export const pageRubberBand = 0.25;
+
 // The reduce-motion stand-in for a slide or spring: a short fade, out quicker
 // than in. Pass to withTiming.
 export const reduceFade = {
