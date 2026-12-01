@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#131215",
+        "backgroundColor": "#0B0F1C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -49,11 +49,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F6F8",
+          "backgroundColor": "#EEE8DF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
           "dark": {
-            "backgroundColor": "#131215",
+            "backgroundColor": "#0B0F1C",
             "image": "./assets/images/splash-icon.png"
           }
         }
@@ -68,6 +68,22 @@
           }
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cicada adds the photos you pick to your entry. They stay on this phone.",
+          "cameraPermission": "Cicada can take a photo for your entry. It stays on this phone.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Cicada can type what you say into your entry. Your voice stays on this phone.",
+          "speechRecognitionPermission": "Cicada can type what you say into your entry. Your voice stays on this phone."
+        }
+      ],
+      "expo-audio",
       "llama.rn",
       "./plugins/with-release-hardening"
     ],

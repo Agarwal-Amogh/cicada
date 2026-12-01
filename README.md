@@ -109,7 +109,7 @@ On first launch Cicada fills itself with a sample month (a made-up student's jou
 
 **Checks**
 ```bash
-npm test             # 179 tests: AI tagger, security rules, accuracy floors, sample data, phone data, habits, patterns, letter, charts
+npm test             # 193 tests: AI tagger, security rules, accuracy floors, sample data, phone data, habits, Recently Deleted, patterns, letter, charts
 npm run typecheck
 npm run lint
 ```

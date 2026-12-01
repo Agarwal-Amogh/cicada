@@ -80,6 +80,60 @@ export const sinkOut = new Keyframe({
   100: { opacity: 0, transform: [{ translateY: 16 }], easing: curves.inOut },
 }).duration(280);
 
+// The calendar's big date changing digit by digit (Decision 0013). The old
+// digit lifts and fades, the new one rises in, staggered left to right.
+// Fade and slide only: blurring text every frame stutters on Android.
+export const digitRoll = {
+  out: new Keyframe({
+    0: { opacity: 1, transform: [{ translateY: 0 }] },
+    100: { opacity: 0, transform: [{ translateY: -22 }], easing: curves.out },
+  }).duration(200),
+  in: (index: number) =>
+    new Keyframe({
+      0: { opacity: 0, transform: [{ translateY: 22 }] },
+      100: { opacity: 1, transform: [{ translateY: 0 }], easing: curves.out },
+    })
+      .duration(340)
+      .delay(120 + index * 40),
+};
+
+// Numbers on You counting up once when the screen first opens (Decision 0013).
+export const countUp = { duration: 700, easing: curves.out };
+
+// Dots filling one by one: the gap between each.
+export const fillStagger = 70;
+
+// A dot filling in: it grows from small into place, one after another.
+export const fillIn = (index: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.4 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: curves.out },
+  })
+    .duration(380)
+    .delay(120 + index * fillStagger);
+
+// A bar segment growing from the left.
+export const growIn = (index: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scaleX: 0.2 }] },
+    100: { opacity: 1, transform: [{ scaleX: 1 }], easing: curves.out },
+  })
+    .duration(600)
+    .delay(200 + index * 60);
+
+// The bar swapping what it holds (tabs ↔ reader ↔ write dock): the old
+// contents fade and dip, the new ones come up, out quicker than in.
+export const dockSwap = {
+  in: new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: 10 }, { scale: 0.96 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], easing: curves.out },
+  }).duration(420),
+  out: new Keyframe({
+    0: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
+    100: { opacity: 0, transform: [{ translateY: 10 }, { scale: 0.96 }], easing: curves.out },
+  }).duration(220),
+};
+
 // A step in a multi-step card sliding in: forward from the right, back from the left.
 export const stepIn = (direction: 'forward' | 'back') =>
   new Keyframe({

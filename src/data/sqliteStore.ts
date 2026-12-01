@@ -70,6 +70,11 @@ const MIGRATIONS = [
     PRIMARY KEY (habit_id, day)
   );
   `,
+  // 3: Recently Deleted. A deleted entry keeps its row until it is purged.
+  `
+  ALTER TABLE entries ADD COLUMN deleted_at INTEGER;
+  CREATE INDEX entries_deleted ON entries(deleted_at);
+  `,
 ];
 
 /** The database key lives in the phone's secure storage, made once. */
@@ -124,6 +129,7 @@ type EntryRow = {
   body: string;
   mood: number | null;
   source: Entry['source'];
+  deleted_at: number | null;
   t_mood: number | null;
   t_energy: number | null;
   t_emotions: string | null;
@@ -151,12 +157,13 @@ type DayRow = {
 class SqliteStore implements JournalStore {
   constructor(private db: SQLite.SQLiteDatabase) {}
 
-  async listEntries(): Promise<EntryWithTags[]> {
+  private async queryEntries(where: string, order: string, ...params: (string | number)[]): Promise<EntryWithTags[]> {
     const rows = await this.db.getAllAsync<EntryRow>(
       `SELECT e.*, t.mood AS t_mood, t.energy AS t_energy, t.emotions AS t_emotions,
               t.triggers AS t_triggers, t.people AS t_people, t.tagger AS t_tagger
        FROM entries e LEFT JOIN tags t ON t.entry_id = e.id
-       ORDER BY e.created_at DESC`,
+       WHERE ${where} ORDER BY ${order}`,
+      ...params,
     );
     return rows.map((r) => ({
       id: r.id,
@@ -166,6 +173,7 @@ class SqliteStore implements JournalStore {
       body: r.body,
       mood: r.mood,
       source: r.source,
+      deletedAt: r.deleted_at,
       tags:
         r.t_tagger === null
           ? null
@@ -180,11 +188,45 @@ class SqliteStore implements JournalStore {
     }));
   }
 
+  listEntries(): Promise<EntryWithTags[]> {
+    return this.queryEntries('e.deleted_at IS NULL', 'e.created_at DESC');
+  }
+
+  async getEntry(id: string): Promise<EntryWithTags | null> {
+    return (await this.queryEntries('e.id = ?', 'e.created_at', id))[0] ?? null;
+  }
+
+  listDeletedEntries(): Promise<EntryWithTags[]> {
+    return this.queryEntries('e.deleted_at IS NOT NULL', 'e.deleted_at DESC');
+  }
+
+  async deleteEntry(id: string, at: number) {
+    await this.db.runAsync('UPDATE entries SET deleted_at = ? WHERE id = ?', at, id);
+  }
+
+  async restoreEntry(id: string) {
+    await this.db.runAsync('UPDATE entries SET deleted_at = NULL WHERE id = ?', id);
+  }
+
+  async purgeEntry(id: string) {
+    // Tags go with it (ON DELETE CASCADE, foreign keys are on).
+    await this.db.runAsync('DELETE FROM entries WHERE id = ? AND deleted_at IS NOT NULL', id);
+  }
+
+  async purgeDeletedBefore(before: number) {
+    const r = await this.db.runAsync('DELETE FROM entries WHERE deleted_at IS NOT NULL AND deleted_at < ?', before);
+    return r.changes;
+  }
+
   async addEntry(e: Entry) {
     await this.db.runAsync(
       'INSERT INTO entries (id, created_at, day, title, body, mood, source) VALUES (?, ?, ?, ?, ?, ?, ?)',
       e.id, e.createdAt, e.day, e.title, e.body, e.mood, e.source,
     );
+  }
+
+  async updateEntry(id: string, c: Pick<Entry, 'title' | 'body' | 'mood'>) {
+    await this.db.runAsync('UPDATE entries SET title = ?, body = ?, mood = ? WHERE id = ?', c.title, c.body, c.mood, id);
   }
 
   async saveTags(entryId: string, t: Tags) {

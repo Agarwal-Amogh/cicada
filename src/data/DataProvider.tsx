@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { addDays, dayKey } from '@/domain/dates';
+import { purgeCutoff } from '@/domain/recentlyDeleted';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 import type { HabitInput } from '@/insights/dailyRows';
 import { backfillTags } from '@/insights/tagger/runTagger';
@@ -57,6 +58,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const s = await openSqliteStore();
+        // Entries in Recently Deleted for over 30 days go for good.
+        await s.purgeDeletedBefore(purgeCutoff(Date.now()));
         const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';
         if (m === 'sample') {
           await seedIfEmpty(s, dayKey(new Date()));
@@ -155,4 +158,19 @@ export function useHabits(from: DayKey, to: DayKey): HabitInput | null {
     };
   }, [store, version, from, to]);
   return data;
+}
+
+/** Entries in Recently Deleted, most recently deleted first. Null until loaded. */
+export function useDeletedEntries(): EntryWithTags[] | null {
+  const { store, version } = useData();
+  const [entries, setEntries] = useState<EntryWithTags[] | null>(null);
+  useEffect(() => {
+    if (!store) return;
+    let live = true;
+    store.listDeletedEntries().then((e) => live && setEntries(e));
+    return () => {
+      live = false;
+    };
+  }, [store, version]);
+  return entries;
 }
