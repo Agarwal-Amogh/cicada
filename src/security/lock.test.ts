@@ -18,7 +18,7 @@ import {
   unlockWithRecovery,
   waitAfter,
 } from './lock';
-import { toHex } from './vault';
+import { calibrateCost, open, seal, toHex } from './vault';
 
 const random = (n: number) => new Uint8Array(nodeRandom(n));
 
@@ -144,5 +144,43 @@ describe('changing the lock', () => {
     await eraseLock(deps);
     expect(await readLock(deps)).toBeNull();
     expect(bio.size).toBe(0);
+  });
+});
+
+describe('the keystore pepper', () => {
+  it('is needed to open the PIN seal: the PIN alone (a copied file) opens nothing', async () => {
+    const { deps, store } = await locked();
+    const config = JSON.parse(store.get('cicada-lock')!);
+    expect(config.peppered).toBe(true);
+    expect(open(config.pin, '482916')).toBeNull();
+    expect(open(config.pin, `482916:${store.get('cicada-lock-pepper')}`)).toBe(KEY);
+    expect(await unlockWithPin(deps, '482916', NOW)).toEqual({ ok: true, key: KEY });
+  });
+  it('upgrades a seal from before the pepper on the next right PIN', async () => {
+    const { deps, store } = fakeDeps();
+    const old = { v: 1, pin: seal(KEY, '482916', random, 2 ** 10), recovery: seal(KEY, 'AAAA-BBBB-CCCC-DDDD-EEEE', random, 2 ** 10), biometric: false, autoLockSec: 0, failed: 0, lockedUntil: 0 };
+    store.set('cicada-lock', JSON.stringify(old));
+    expect(await unlockWithPin(deps, '482916', NOW)).toEqual({ ok: true, key: KEY });
+    expect((await readLock(deps))!.peppered).toBe(true);
+    expect(await unlockWithPin(deps, '482916', NOW)).toEqual({ ok: true, key: KEY });
+  });
+  it('is removed when the lock is turned off or erased', async () => {
+    const a = await locked();
+    await disableLock(a.deps, KEY);
+    expect(a.store.has('cicada-lock-pepper')).toBe(false);
+    const b = await locked();
+    await eraseLock(b.deps);
+    expect(b.store.has('cicada-lock-pepper')).toBe(false);
+  });
+});
+
+describe('calibrating the PIN cost to the device', () => {
+  it('picks a power of two that fits about a second, within bounds', () => {
+    // A clock that says the probe (N=1024) took 50 ms: about 16x fits in 800 ms.
+    let t = 0;
+    expect(calibrateCost(() => (t += 50), 800)).toBe(2 ** 14);
+    // A very slow device still gets the minimum, a very fast one the maximum.
+    expect(calibrateCost(() => (t += 5000), 800)).toBe(2 ** 11);
+    expect(calibrateCost(() => (t += 1), 800)).toBe(2 ** 16);
   });
 });

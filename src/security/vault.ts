@@ -22,8 +22,27 @@ export type Seal = {
   verifier: string;
 };
 
-/** About a second on a recent phone; raised later by sealing again with a higher N. */
+/** Used when no calibration is given (tests, laptops). On phones the cost is calibrated, see calibrateCost. */
 export const DEFAULT_COST = 2 ** 15;
+/** The recovery code has ~99 random bits, so it needs no slow hashing to be safe from guessing. */
+export const RECOVERY_COST = 2 ** 10;
+const MIN_COST = 2 ** 11;
+const MAX_COST = 2 ** 16;
+
+/**
+ * Picks the scrypt cost that takes about `targetMs` on this device. JavaScript engines differ a
+ * lot (a phone's can be 30x slower than a laptop's), so a fixed cost is either weak or unusable.
+ * Times one small run and scales up, to a power of two within sensible bounds.
+ */
+export function calibrateCost(clock: () => number, targetMs = 800): number {
+  const probe = 2 ** 10;
+  const start = clock();
+  scrypt(enc('calibrate'), enc('cicada-calibration'), { N: probe, r: R, p: P, dkLen: KEY_BYTES * 2 });
+  const ms = Math.max(1, clock() - start);
+  const fits = probe * (targetMs / ms);
+  const pow = 2 ** Math.floor(Math.log2(Math.max(fits, 1)));
+  return Math.min(MAX_COST, Math.max(MIN_COST, pow));
+}
 const R = 8;
 const P = 1;
 const KEY_BYTES = 32;

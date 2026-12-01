@@ -7,7 +7,7 @@
 //
 // Storage is passed in (the app uses expo-secure-store), so the whole flow is
 // tested on a laptop with an in-memory fake.
-import { isSeal, newRecoveryCode, normaliseRecoveryCode, open, pinProblem, type Seal, seal } from './vault';
+import { calibrateCost, isSeal, newRecoveryCode, normaliseRecoveryCode, open, pinProblem, RECOVERY_COST, type Seal, seal, toHex } from './vault';
 
 export type Storage = {
   get(key: string): Promise<string | null>;
@@ -21,8 +21,10 @@ export type LockDeps = {
   store: Storage;
   bio: BiometricStorage;
   randomBytes: (n: number) => Uint8Array;
-  /** scrypt cost; tests pass a cheap one. */
+  /** scrypt cost for the PIN seal; when missing, it is calibrated to about a second on this device. */
   cost?: number;
+  /** For calibration (Date.now in the app). */
+  clock?: () => number;
 };
 
 export type LockConfig = {
@@ -35,12 +37,31 @@ export type LockConfig = {
   /** Wrong PINs or codes in a row, and when the next try is allowed (ms since epoch). */
   failed: number;
   lockedUntil: number;
+  /**
+   * The PIN seal also uses a random "pepper" kept in Android's keystore (hardware-backed on
+   * most phones, and never part of the app's files). Copying the app's data is then useless
+   * for guessing PINs: that needs the phone itself, where the waits apply. Missing on seals
+   * made before the pepper existed; those are upgraded on the next successful unlock.
+   */
+  peppered?: boolean;
 };
 
 /** Where the plain database key lives while the lock is off (shared with sqliteStore). */
 export const DB_KEY_NAME = 'cicada.db.key';
 const CONFIG = 'cicada-lock';
 const BIO_KEY = 'cicada-db-key-bio';
+const PEPPER = 'cicada-lock-pepper';
+
+const pinSecret = (pin: string, pepper: string | null) => (pepper ? `${pin}:${pepper}` : pin);
+const pinCost = (deps: LockDeps) => deps.cost ?? calibrateCost(deps.clock ?? Date.now);
+
+async function getPepper(deps: LockDeps): Promise<string> {
+  const existing = await deps.store.get(PEPPER);
+  if (existing && /^[0-9a-f]{64}$/.test(existing)) return existing;
+  const fresh = toHex(deps.randomBytes(32));
+  await deps.store.set(PEPPER, fresh);
+  return fresh;
+}
 
 export const AUTO_LOCK_CHOICES = [0, 60, 300] as const;
 /** Free tries before waits start, the first wait, and the longest wait. */
@@ -64,7 +85,8 @@ function isConfig(x: unknown): x is LockConfig {
     typeof c.biometric === 'boolean' &&
     Number.isInteger(c.autoLockSec) &&
     Number.isInteger(c.failed) &&
-    typeof c.lockedUntil === 'number'
+    typeof c.lockedUntil === 'number' &&
+    (c.peppered === undefined || typeof c.peppered === 'boolean')
   );
 }
 
@@ -90,17 +112,19 @@ export async function enableLock(deps: LockDeps, keyHex: string, pin: string, bi
   const problem = pinProblem(pin);
   if (problem) throw new Error(problem);
   const code = newRecoveryCode(deps.randomBytes);
+  const pepper = await getPepper(deps);
   const config: LockConfig = {
     v: 1,
-    pin: seal(keyHex, pin, deps.randomBytes, deps.cost),
-    recovery: seal(keyHex, code, deps.randomBytes, deps.cost),
+    pin: seal(keyHex, pinSecret(pin, pepper), deps.randomBytes, pinCost(deps)),
+    recovery: seal(keyHex, code, deps.randomBytes, Math.min(deps.cost ?? RECOVERY_COST, RECOVERY_COST)),
     biometric: biometric && deps.bio.available(),
     autoLockSec: 0,
     failed: 0,
     lockedUntil: 0,
+    peppered: true,
   };
   // Check both seals open before the plain key is removed: a mistake here must never lock the journal for good.
-  if (open(config.pin, pin) !== keyHex || open(config.recovery, code) !== keyHex) throw new Error('could not seal the key');
+  if (open(config.pin, pinSecret(pin, pepper)) !== keyHex || open(config.recovery, code) !== keyHex) throw new Error('could not seal the key');
   await save(deps, config);
   if (config.biometric) await deps.bio.set(BIO_KEY, keyHex);
   await deps.store.del(DB_KEY_NAME);
@@ -124,7 +148,18 @@ async function tryWith(deps: LockDeps, now: number, attempt: (c: LockConfig) => 
   return { ok: false, reason: 'wrong', waitMs };
 }
 
-export const unlockWithPin = (deps: LockDeps, pin: string, now: number) => tryWith(deps, now, (c) => open(c.pin, pin));
+export async function unlockWithPin(deps: LockDeps, pin: string, now: number): Promise<TryResult> {
+  const pepper = await deps.store.get(PEPPER);
+  const c = await readLock(deps);
+  const r = await tryWith(deps, now, (cfg) => open(cfg.pin, pinSecret(pin, cfg.peppered ? pepper : null)));
+  // A seal from before the pepper existed: re-seal it the new way, now that the PIN is known to be right.
+  if (r.ok && c && !c.peppered) {
+    const fresh = await getPepper(deps);
+    const latest = (await readLock(deps)) ?? c;
+    await save(deps, { ...latest, pin: seal(r.key, pinSecret(pin, fresh), deps.randomBytes, pinCost(deps)), peppered: true });
+  }
+  return r;
+}
 
 export const unlockWithRecovery = (deps: LockDeps, code: string, now: number) =>
   tryWith(deps, now, (c) => open(c.recovery, normaliseRecoveryCode(code)));
@@ -147,7 +182,8 @@ export async function changePin(deps: LockDeps, keyHex: string, newPin: string):
   if (problem) throw new Error(problem);
   const c = await readLock(deps);
   if (!c) throw new Error('the lock is not set up');
-  await save(deps, { ...c, pin: seal(keyHex, newPin, deps.randomBytes, deps.cost), failed: 0, lockedUntil: 0 });
+  const pepper = await getPepper(deps);
+  await save(deps, { ...c, pin: seal(keyHex, pinSecret(newPin, pepper), deps.randomBytes, pinCost(deps)), peppered: true, failed: 0, lockedUntil: 0 });
 }
 
 /** A new recovery code (the old one stops working). Returns it to show once. */
@@ -155,7 +191,7 @@ export async function newRecovery(deps: LockDeps, keyHex: string): Promise<strin
   const c = await readLock(deps);
   if (!c) throw new Error('the lock is not set up');
   const code = newRecoveryCode(deps.randomBytes);
-  await save(deps, { ...c, recovery: seal(keyHex, code, deps.randomBytes, deps.cost) });
+  await save(deps, { ...c, recovery: seal(keyHex, code, deps.randomBytes, Math.min(deps.cost ?? RECOVERY_COST, RECOVERY_COST)) });
   return code;
 }
 
@@ -178,10 +214,12 @@ export async function disableLock(deps: LockDeps, keyHex: string): Promise<void>
   await deps.store.set(DB_KEY_NAME, keyHex);
   await deps.bio.del(BIO_KEY).catch(() => {});
   await deps.store.del(CONFIG);
+  await deps.store.del(PEPPER);
 }
 
 /** Used by "erase everything": forgets the lock along with the journal. */
 export async function eraseLock(deps: LockDeps): Promise<void> {
   await deps.bio.del(BIO_KEY).catch(() => {});
   await deps.store.del(CONFIG);
+  await deps.store.del(PEPPER);
 }
