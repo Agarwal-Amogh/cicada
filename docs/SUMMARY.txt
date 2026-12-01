@@ -1,0 +1,99 @@
+CICADA: WHAT IS BUILT (as of 1 December 2026)
+=============================================
+
+Cicada is a private journal that notices patterns. Everything runs on the
+phone: the journal is encrypted, the AI is on-device, and release builds have
+no internet permission.
+
+
+1. HOW IT WORKS
+---------------
+  write an entry -> encrypted store (SQLCipher, key in Android keystore)
+  -> tagger (rules + Gemma 3 1B, one entry, about 2 s on the phone)
+  -> daily rows (tags + sleep, steps, screen time, habits)
+  -> insights (plain statistics over any amount of history)
+  -> screens, every claim linked to the entries behind it
+
+  Tagger split, by measured accuracy on a held-out set:
+    mood, energy                -> Gemma (68% exact vs 44% for rules)
+    feelings, topics, people    -> rules (far fewer wrong labels)
+  User corrections always win. When the tagger improves, old entries are
+  re-tagged once (never corrected ones).
+
+  Held-out scores: mood 92% within one point, people F1 96%,
+  topics F1 72%, feelings F1 42%.
+
+
+2. INSIGHTS
+-----------
+  You, in four sections:
+    Overview  emotional portrait (feelings as bubbles), what lifts you,
+              what weighs on you
+    Patterns  behaviour chains, energy balance, mixed feelings, how long
+              hard feelings last, topics on your mind, life balance
+    People    Bloom & Thread (people as flowers on threads through time,
+              knots for shared memories), your world map, a card per person
+    Growth    then & now (with real quotes), the experiment lab, still on
+              your mind (with "let it go"), said vs done, small wins,
+              dreams, decisions and letters to your future self
+
+  Habits: a monthly Rhythm view with the mood line beside the ticks.
+
+  Every view stays quiet until there is enough evidence (14-day learning
+  period; patterns need 3+ days on each side and must hold 2/3 of the time).
+  People only ever appear on the positive side.
+
+
+3. PRIVACY AND SECURITY
+-----------------------
+  - Journal encrypted at rest (SQLCipher); screenshots and app-switcher
+    previews blocked.
+  - Cicada's own lock (branch feat/onboarding-lock):
+      * a 6-digit Cicada PIN, separate from the phone's, on Cicada's own
+        keypad; obvious PINs refused
+      * fingerprint via Android's keystore (BiometricPrompt)
+      * auto-lock after leaving the app; waits from 30 s up to 15 min
+        after 5 wrong tries
+      * with the lock on, the plain database key is deleted: it is sealed
+        with the PIN (scrypt, calibrated per phone, plus a keystore-held
+        pepper) and with a one-time recovery code. Without one of them the
+        journal cannot be decrypted.
+  - Erase everything: database, key, lock, exports and photos.
+  - Sealed letters are blank on every read path until their day.
+  - Crisis check: common English and Hinglish phrasings offer a helpline
+    (Tele-MANAS 14416), on the phone, never shared.
+
+
+4. ONBOARDING
+-------------
+  Welcome, privacy promise, name, lock (PIN, fingerprint, recovery code),
+  optional sleep and steps, then write a first entry or explore a sample
+  month. Existing journals are never sent back through it.
+
+
+5. BRANCHES
+-----------
+  feat/insights-on-phone   AI, insights, You redesign, privacy (PR open)
+  feat/onboarding-lock     onboarding and the lock (built on the above)
+  feat/bloom-thread        Bloom & Thread (built on the lock branch)
+  feat/correction-memory   learning from corrections: built, not merged,
+                           no measured gain yet
+
+  Merge in that order to keep each review small.
+
+
+6. NOT DONE YET
+---------------
+  - Lock and Bloom & Thread: not yet checked on the phone.
+  - "Install the AI model" button, so Gemma survives reinstalls.
+  - "Seven days of you", so a first-week user gets insights.
+  - Correction memory measured with Gemma on the phone.
+  - Search, similar entries and "on this day" screens.
+  - Choosing a person's colour; marking a memory as special.
+
+
+7. TESTS
+--------
+  397 automated tests, typecheck and lint pass. Commits use the wHACKiest
+  prefixes (whack, unbreak, polish, brainwave, experiment, blueprint,
+  scribble, tune, checkpoint).
