@@ -43,6 +43,13 @@ describe('feelings', () => {
     expect(feelings('Arjun left early. I felt lonely', ['arjun']).emotions).toEqual(['lonely']);
   });
 
+  it('stops negation at the end of a sentence or clause', () => {
+    const f = feelings('aaj bilkul bhi stressed nahi hun, exams khatam');
+    expect(f.emotions).toEqual([]);
+    expect(f.triggers).toEqual(['exam']);
+    expect(feelings('Not lonely. Happy today').emotions).toEqual(['happy']);
+  });
+
   it('drops negated triggers', () => {
     expect(feelings('no deadline today, felt light').triggers).toEqual([]);
   });

@@ -6,14 +6,20 @@ const SPELLINGS: Record<string, string> = {
   thk: 'thak', gya: 'gaya', gyi: 'gayi',
 };
 
-/** Lower-case word tokens (letters and digits only), Hinglish spellings unified. */
+/** Marks the end of a sentence or clause, so negation and "whose feeling" never reach across one. */
+export const BOUNDARY = '|';
+
+/** Lower-case word tokens (letters and digits only), Hinglish spellings unified, with BOUNDARY between clauses. */
 export function normalise(text: string): string[] {
-  return text
+  const tokens = text
     .toLowerCase()
     .replace(/'/g, '')
-    .split(/[^a-z0-9]+/)
+    .replace(/[.,!?;:\n]+/g, ` ${BOUNDARY} `)
+    .split(/[^a-z0-9|]+/)
     .filter(Boolean)
     .map((t) => SPELLINGS[t] ?? t);
+  // No boundary at the start or end, and never two in a row.
+  return tokens.filter((t, i) => t !== BOUNDARY || (i > 0 && i < tokens.length - 1 && tokens[i - 1] !== BOUNDARY));
 }
 
 export type Match = { value: string; start: number; end: number };

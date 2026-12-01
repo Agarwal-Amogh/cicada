@@ -1,6 +1,6 @@
 import { EMOTIONS, TRIGGERS } from '../vocabulary';
 import { RELATIONS } from './people';
-import { findPhrases, normalise } from './text';
+import { BOUNDARY, findPhrases, normalise } from './text';
 
 // Whose feeling is it? A feeling belongs to someone else when the nearest
 // person before it (a name, "she", "uski mummy", "Arjun ne") is its subject and
@@ -30,8 +30,18 @@ export function roundAway(x: number): number {
 }
 const clamp = (x: number) => Math.max(-2, Math.min(2, x));
 
-function window(tokens: string[], from: number, to: number) {
-  return tokens.slice(Math.max(0, from), Math.max(0, to));
+/** Up to n tokens just before start, stopping at a sentence or clause end. */
+function before(tokens: string[], start: number, n: number) {
+  const out: string[] = [];
+  for (let i = start - 1; i >= 0 && i >= start - n && tokens[i] !== BOUNDARY; i--) out.unshift(tokens[i]);
+  return out;
+}
+
+/** Up to n tokens from end onwards, stopping at a sentence or clause end. */
+function after(tokens: string[], end: number, n: number) {
+  const out: string[] = [];
+  for (let i = end; i < tokens.length && i < end + n && tokens[i] !== BOUNDARY; i++) out.push(tokens[i]);
+  return out;
 }
 
 /** Which words in the entry led to a tag. */
@@ -46,15 +56,19 @@ function analyse(text: string, others: string[]) {
     let first = -1;
     for (let i = Math.max(0, start - SUBJECT_WINDOW); i < start; i++) {
       const t = tokens[i];
+      if (t === BOUNDARY) {
+        third = -1;
+        first = -1;
+        continue;
+      }
       if (FIRST.has(t)) first = i;
       else if ((THIRD.has(t) || names.has(t)) && !OBJECT_BEFORE.has(tokens[i - 1]) && !OBJECT_AFTER.has(tokens[i + 1])) third = i;
     }
     return third >= 0 && third > first;
   };
   const negated = (start: number, end: number) =>
-    window(tokens, start - 3, start).some((t) => NEG_BEFORE.has(t)) ||
-    window(tokens, end, end + 2).some((t) => NEG_AFTER.has(t));
-  const intense = (start: number) => window(tokens, start - 2, start).some((t) => INTENSIFIERS.has(t));
+    before(tokens, start, 3).some((t) => NEG_BEFORE.has(t)) || after(tokens, end, 2).some((t) => NEG_AFTER.has(t));
+  const intense = (start: number) => before(tokens, start, 2).some((t) => INTENSIFIERS.has(t));
   const words = (start: number, end: number) => tokens.slice(start, end).join(' ');
 
   let mood = 0;
