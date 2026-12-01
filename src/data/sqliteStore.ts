@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 
-import type { DayKey, DaySignals, Entry, EntryWithTags, Tags } from '@/domain/types';
+import type { DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
 
 import type { JournalStore } from './store';
 
@@ -54,6 +54,21 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL
   );
   CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+  `,
+  // 2: habits (vault Decision 0011).
+  `
+  CREATE TABLE habits (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    created_day TEXT NOT NULL,
+    sort INTEGER NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE habit_checks (
+    habit_id TEXT NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  );
   `,
 ];
 
@@ -224,8 +239,42 @@ class SqliteStore implements JournalStore {
     await this.db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', key, value);
   }
 
+  async listHabits(): Promise<Habit[]> {
+    const rows = await this.db.getAllAsync<{ id: string; name: string; created_day: string; sort: number }>(
+      'SELECT id, name, created_day, sort FROM habits WHERE archived = 0 ORDER BY sort, name',
+    );
+    return rows.map((r) => ({ id: r.id, name: r.name, createdDay: r.created_day, sort: r.sort }));
+  }
+
+  async addHabit(h: Habit) {
+    await this.db.runAsync(
+      'INSERT INTO habits (id, name, created_day, sort, archived) VALUES (?, ?, ?, ?, 0)',
+      h.id, h.name, h.createdDay, h.sort,
+    );
+  }
+
+  async removeHabit(habitId: string) {
+    await this.db.runAsync('UPDATE habits SET archived = 1 WHERE id = ?', habitId);
+  }
+
+  async listHabitChecks(from: DayKey, to: DayKey): Promise<HabitCheck[]> {
+    const rows = await this.db.getAllAsync<{ habit_id: string; day: string }>(
+      `SELECT c.habit_id, c.day FROM habit_checks c JOIN habits h ON h.id = c.habit_id
+       WHERE h.archived = 0 AND c.day >= ? AND c.day <= ? ORDER BY c.day`,
+      from, to,
+    );
+    return rows.map((r) => ({ habitId: r.habit_id, day: r.day }));
+  }
+
+  async setHabitCheck(habitId: string, day: DayKey, done: boolean) {
+    if (done) await this.db.runAsync('INSERT OR IGNORE INTO habit_checks (habit_id, day) VALUES (?, ?)', habitId, day);
+    else await this.db.runAsync('DELETE FROM habit_checks WHERE habit_id = ? AND day = ?', habitId, day);
+  }
+
   async clearAll() {
-    await this.db.execAsync('DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;');
+    await this.db.execAsync(
+      'DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
+    );
   }
 
   async transaction(work: () => Promise<void>) {

@@ -1,4 +1,4 @@
-import type { DayKey, DaySignals, Entry, EntryWithTags, Tags } from '@/domain/types';
+import type { DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
 
 /**
  * Everything Cicada keeps, behind one interface. The app uses the SQLite
@@ -12,6 +12,14 @@ export interface JournalStore {
   upsertDays(days: DaySignals[]): Promise<void>;
   /** Days from `from` to `to`, both included, oldest first. */
   listDays(from: DayKey, to: DayKey): Promise<DaySignals[]>;
+  /** Habits still tracked, in the user's order. */
+  listHabits(): Promise<Habit[]>;
+  addHabit(habit: Habit): Promise<void>;
+  /** Stops tracking a habit; its past ticks are kept out of new patterns. */
+  removeHabit(habitId: string): Promise<void>;
+  /** Ticks between two days, both included. */
+  listHabitChecks(from: DayKey, to: DayKey): Promise<HabitCheck[]>;
+  setHabitCheck(habitId: string, day: DayKey, done: boolean): Promise<void>;
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string): Promise<void>;
   /** Removes every entry, tag, day and setting. Used when switching between the sample month and real data. */

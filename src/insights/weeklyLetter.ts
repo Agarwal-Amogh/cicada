@@ -1,6 +1,7 @@
 import { addDays, startOfDay, weekStart } from '@/domain/dates';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 
+import type { HabitInput } from './dailyRows';
 import { findPatterns, type Pattern, type Receipt } from './patterns';
 import { PATTERN_WINDOW_DAYS } from './weekNote';
 
@@ -34,9 +35,14 @@ export function lastFullWeek(today: DayKey): { from: DayKey; to: DayKey } {
  * patterns only, so every sentence has receipts. Ticket 05's on-device model
  * can later rephrase these sentences; it never adds claims of its own.
  */
-export function weeklyLetter(entries: EntryWithTags[], days: DaySignals[], today: DayKey): WeeklyLetter {
+export function weeklyLetter(
+  entries: EntryWithTags[],
+  days: DaySignals[],
+  today: DayKey,
+  habits?: HabitInput,
+): WeeklyLetter {
   const { from, to } = lastFullWeek(today);
-  const patterns = findPatterns(entries, days, addDays(to, -(PATTERN_WINDOW_DAYS - 1)), to);
+  const patterns = findPatterns(entries, days, addDays(to, -(PATTERN_WINDOW_DAYS - 1)), to, habits);
   const inWeek = (p: Pattern) => p.receipts.filter((r) => r.day >= from && r.day <= to);
 
   const hard = patterns.find((p) => p.direction === 'hard' && p.kind !== 'late-screen-sleep' && inWeek(p).length > 0);

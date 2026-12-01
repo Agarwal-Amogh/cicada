@@ -14,10 +14,13 @@ const KIND_LABEL: Record<Pattern['kind'], string> = {
   'active-days': 'Movement and mood',
   person: 'People',
   trigger: 'What weighs on you',
+  'habit-mood': 'Habits and mood',
+  'habit-sleep': 'Habits and sleep',
 };
 
 function receiptValue(p: Pattern, r: Receipt): string | null {
   if (r.value === null) return null;
+  if (p.kind === 'habit-sleep') return formatSignal({ barLabel: 'hours slept' }, r.value / 60) + ' that night';
   if (p.chart === 'sleepMinutes') return formatSignal({ barLabel: 'hours slept' }, r.value / 60);
   if (p.chart === 'steps') return formatSignal({ barLabel: 'steps' }, r.value);
   if (p.chart === 'lateScreenMinutes') return formatSignal({ barLabel: 'late' }, r.value);

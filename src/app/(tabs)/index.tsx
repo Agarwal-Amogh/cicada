@@ -4,11 +4,12 @@ import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
+import { TodayHabits } from '@/components/habits/TodayHabits';
 import { EntryCard } from '@/components/journal/EntryCard';
 import { InsightNote } from '@/components/journal/InsightNote';
 import { WeekStrip } from '@/components/journal/WeekStrip';
 import { WriteButton } from '@/components/journal/WriteButton';
-import { useData, useDays, useEntries } from '@/data/DataProvider';
+import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
 import { journalSections, weekStrip } from '@/domain/journalSections';
 import { PATTERN_WINDOW_DAYS, weekNote } from '@/insights/weekNote';
@@ -19,17 +20,23 @@ import { space, type, useColors } from '@/theme/tokens';
 export default function JournalScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { error } = useData();
+  const { error, store, changed } = useData();
   const entries = useEntries();
   // Today is read once per mount; good enough for a journal opened daily.
   const today = useMemo(() => dayKey(new Date()), []);
   const days = useDays(addDays(today, -(PATTERN_WINDOW_DAYS - 1)), today);
+  // Habit ticks for the pattern window and the letter's (about two months).
+  const habits = useHabits(addDays(today, -60), today);
+  const doneToday = useMemo(
+    () => new Set((habits?.checks ?? []).filter((c) => c.day === today).map((c) => c.habitId)),
+    [habits, today],
+  );
 
   const sections = useMemo(() => (entries ? journalSections(entries, today) : []), [entries, today]);
   const strip = useMemo(() => weekStrip(entries ?? [], today), [entries, today]);
   const note = useMemo(
-    () => (entries && days ? weekNote(entries, days, today) : null),
-    [entries, days, today],
+    () => (entries && days && habits ? weekNote(entries, days, today, habits) : null),
+    [entries, days, habits, today],
   );
 
   const header = (
@@ -41,6 +48,17 @@ export default function JournalScreen() {
         {error ? `Couldn't open your journal: ${error}` : entries ? `${entries.length} entries` : ' '}
       </Text>
       <WeekStrip days={strip} />
+      {habits && (
+        <TodayHabits
+          habits={habits.habits}
+          done={doneToday}
+          onToggle={async (id, done) => {
+            await store?.setHabitCheck(id, today, done);
+            changed();
+          }}
+          onManage={() => router.push('/habits')}
+        />
+      )}
       {note && <InsightNote note={note} onSeeWhy={() => router.navigate('/you')} />}
     </View>
   );
