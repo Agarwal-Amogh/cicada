@@ -69,6 +69,21 @@ export const reveal = {
   bar: { duration: 600, delay: 220, stagger: 60, maxSteps: 5, scale: 0.2 },
 } as const;
 
+// The opening screen after the native splash (Decision 0015): the mark sits
+// where the splash left it, lifts by `lift` as the name and tagline rise in
+// under it, holds, then the screen fades into Journal. Times in ms from the
+// first frame. About two seconds in all, so it greets without making anyone wait.
+export const opening = {
+  liftDelay: 150,
+  lift: { duration: 560 },
+  wordmarkDelay: 260,
+  taglineDelay: 400,
+  textIn: 520,
+  rise: 14,
+  fadeAt: 1500,
+  fadeOut: 380,
+} as const;
+
 // The reduce-motion stand-in for a slide or spring: a short fade, out quicker
 // than in. Pass to withTiming.
 export const reduceFade = {

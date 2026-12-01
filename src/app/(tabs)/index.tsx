@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   header: { gap: space.md, paddingBottom: space.md, paddingHorizontal: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
   titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 3 },
-  title: { fontSize: 38, lineHeight: 44, letterSpacing: -1 },
+  title: { fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
   count: { fontFamily: fonts.semibold, fontSize: 13, marginTop: 4 },
   round: { width: 46, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
   columns: { flexDirection: 'row', gap: space.sm + 2 },

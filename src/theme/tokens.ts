@@ -101,11 +101,15 @@ export const fonts = {
   bold: 'Inter_700Bold',
   read: 'Newsreader_400Regular',
   readMedium: 'Newsreader_500Medium',
+  // The brand's display face (Decision 0015): big titles only, never body text.
+  display: 'Fraunces_600SemiBold',
+  // The "Cicada" wordmark.
+  wordmark: 'Fraunces_500Medium_Italic',
 } as const;
 
 // Type scale, after Apple's text styles. Entry text uses the reading face.
 export const type = {
-  largeTitle: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -0.4 },
+  largeTitle: { fontFamily: fonts.display, fontSize: 34, lineHeight: 41, letterSpacing: -0.2 },
   title: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   headline: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 },
@@ -117,7 +121,7 @@ export const type = {
   caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6 },
   /** The big date on the calendar page. */
-  bigDate: { fontFamily: fonts.bold, fontSize: 76, lineHeight: 80, letterSpacing: -3 },
+  bigDate: { fontFamily: fonts.display, fontSize: 76, lineHeight: 80, letterSpacing: -1.5 },
   /** Big numbers on You. */
   stat: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
 } as const;

@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   // The same big title as Journal.
-  title: { fontSize: 38, lineHeight: 44, letterSpacing: -1 },
+  title: { fontSize: 38, lineHeight: 44, letterSpacing: -0.2 },
   content: { paddingHorizontal: space.lg, gap: space.md },
   card: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

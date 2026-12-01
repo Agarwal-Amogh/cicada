@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DOCK_SIDE, TAB_BAR_HEIGHT, TAB_WIDTH, tabBarBottom } from '@/components/dock';
 import { PlusFace, WriteButton } from '@/components/journal/WriteButton';
+import { appOpened } from '@/components/Opening';
 import { PressableScale } from '@/components/PressableScale';
 import { RevealPage } from '@/components/reveal/Reveal';
 import { pageRubberBand, reduceFade, springs } from '@/theme/motionCurves';
@@ -193,7 +194,8 @@ function Page({
   const arrival = useSharedValue(0);
   const [count, setCount] = useState(0);
   useAnimatedReaction(
-    () => Math.abs(index - progress.get()) < 0.999,
+    // The first page waits for the opening screen to start fading.
+    () => appOpened.get() === 1 && Math.abs(index - progress.get()) < 0.999,
     (seen, was) => {
       if (seen && !was) {
         const n = arrival.get() + 1;

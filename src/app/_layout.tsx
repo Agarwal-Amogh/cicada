@@ -4,15 +4,16 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
+import { Fraunces_500Medium_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import { Newsreader_400Regular, Newsreader_500Medium } from '@expo-google-fonts/newsreader';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { Opening } from '@/components/Opening';
 import { usePrivacyScreen } from '@/components/usePrivacyScreen';
 import { DataProvider } from '@/data/DataProvider';
 import { palettes } from '@/theme/tokens';
@@ -31,11 +32,12 @@ export default function RootLayout() {
     Inter_700Bold,
     Newsreader_400Regular,
     Newsreader_500Medium,
+    Fraunces_500Medium_Italic,
+    Fraunces_600SemiBold,
   });
 
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+  // The opening screen hides the native splash once its first frame (the
+  // same mark on the same ground) is ready.
 
   if (!loaded && !error) return null;
 
@@ -61,6 +63,7 @@ export default function RootLayout() {
             <Stack.Screen name="compose" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
         </DataProvider>
+        <Opening />
       </ThemeProvider>
     </GestureHandlerRootView>
   );
