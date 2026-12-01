@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Entry, EntryWithTags, Tags } from '@/domain/types';
 import { rulesTagger } from './rules';
+import { buildMemory } from './memory';
 import { backfillTags, knownPeopleFrom, runOne, tagAndSave, tagEntry } from './runTagger';
 import type { Tagger } from './types';
 
@@ -88,5 +89,33 @@ describe('rules first, model after (review fix)', () => {
     const { store, saved } = fakeStore();
     expect(await backfillTags(store as never, neverLoads, 50)).toBe(1);
     expect(saved.map(([id, t]) => [id, t.tagger])).toEqual([['u', 'rules']]);
+  });
+});
+
+describe('tagging with correction memory', () => {
+  const corrected = { ...entry({ id: 'old', body: 'viva kal hai, bahut tension' }), tags: { mood: -1, energy: 0, emotions: ['stressed'], triggers: ['exam'], people: [], tagger: 'user' } };
+  const fixes = [1, 2, 3].map((n) => ({
+    entryId: n === 1 ? 'old' : `gone${n}`, createdAt: n,
+    before: { mood: -1, energy: 0, emotions: ['anxious'], triggers: ['exam'], people: [], tagger: 'rules' },
+    after: { mood: -1, energy: 0, emotions: ['stressed'], triggers: ['exam'], people: [], tagger: 'user' },
+    evidence: [{ tag: 'anxious', words: 'tension' }],
+  }));
+  const memory = buildMemory([corrected], fixes);
+
+  it("uses the user's personal words and says memory was used", async () => {
+    const tags = await tagEntry(entry({ body: 'interview hai, tension' }), [rulesTagger], [], 50, memory);
+    expect(tags.emotions).toEqual(['stressed']);
+    expect(tags.tagger).toBe('memory+rules');
+  });
+
+  it('carries a correction over to a near-identical entry', async () => {
+    const tags = await tagEntry(entry({ body: 'viva kal hai, bahut tension!' }), [rulesTagger], [], 50, memory);
+    expect(tags.emotions).toContain('stressed');
+    expect(tags.emotions).not.toContain('anxious');
+  });
+
+  it('tags exactly as before when there is no memory', async () => {
+    const tags = await tagEntry(entry({ body: 'interview hai, tension' }), [rulesTagger], [], 50);
+    expect(tags).toMatchObject({ emotions: ['anxious'], tagger: 'rules' });
   });
 });
