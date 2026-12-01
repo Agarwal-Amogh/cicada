@@ -13,7 +13,7 @@ jest.mock('./config', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { loadModelTagger, loadModelTaggerWithReason } from './index';
+import { loadModelTagger, loadModelTaggerWithReason, makeTagger } from './index';
 
 describe('loadModelTagger', () => {
   beforeEach(() => {
@@ -43,5 +43,42 @@ describe('loadModelTagger', () => {
     expect(reason).toBe('loaded');
     expect(tagger?.name).toBe('gemma-3-1b');
     expect(await tagger!.tag('felt calm', [])).toEqual({ mood: 1, energy: 0, emotions: ['calm'], triggers: [], people: [] });
+  });
+});
+
+describe('makeTagger queue (review fix)', () => {
+  const answer = '{"mood":2,"energy":1,"emotions":["happy"],"triggers":[],"people":[]}';
+
+  it('stops a hung completion at its deadline and lets the next entry run', async () => {
+    let calls = 0;
+    let stopped = 0;
+    const ctx = {
+      completion: () => {
+        calls++;
+        return calls === 1 ? new Promise<{ text: string }>(() => {}) : Promise.resolve({ text: answer });
+      },
+      stopCompletion: async () => {
+        stopped++;
+      },
+    };
+    const tagger = makeTagger(ctx as never, 50, 50);
+    expect(await tagger.tag('stuck', [])).toBeNull();
+    expect(stopped).toBe(1);
+    expect(await tagger.tag('next', [])).toEqual({ mood: 2, energy: 1, emotions: ['happy'], triggers: [], people: [] });
+  });
+
+  it('keeps going after a completion throws', async () => {
+    let calls = 0;
+    const ctx = {
+      completion: async () => {
+        calls++;
+        if (calls === 1) throw new Error('native error');
+        return { text: answer };
+      },
+      stopCompletion: async () => {},
+    };
+    const tagger = makeTagger(ctx as never, 50, 50);
+    expect(await tagger.tag('bad', [])).toBeNull();
+    expect(await tagger.tag('good', [])).toEqual({ mood: 2, energy: 1, emotions: ['happy'], triggers: [], people: [] });
   });
 });

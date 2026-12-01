@@ -8,8 +8,32 @@ import { buildMessages, parseModelOutput, TAG_SCHEMA } from './prompt';
 
 export type ModelLoad = { tagger: Tagger | null; reason: string };
 
-function makeTagger(ctx: LlamaContext): Tagger {
-  // One completion at a time: the context can't run two, and a save can overlap a backfill.
+/** A completion gets this long; shorter than runTagger's 20 s, so the queue moves on before the caller gives up. */
+const DEADLINE_MS = 15_000;
+/** After stopCompletion, how long to wait for the native call to wind down before moving on anyway. */
+const SETTLE_MS = 3_000;
+
+const TIMED_OUT = Symbol('timed out');
+
+/** Resolves to `value` after `ms`, unless cancelled. */
+function later<T>(ms: number, value: T) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const promise = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(value), ms);
+  });
+  return { promise, cancel: () => clearTimeout(timer) };
+}
+
+/**
+ * Wraps a llama.rn context as a Tagger. One completion at a time (the context can't run two, and a save can
+ * overlap a backfill). A completion that takes too long is stopped, so a hung or very slow one can't hold up
+ * every later entry or keep the CPU busy on an answer nobody will use.
+ */
+export function makeTagger(
+  ctx: Pick<LlamaContext, 'completion' | 'stopCompletion'>,
+  deadlineMs = DEADLINE_MS,
+  settleMs = SETTLE_MS,
+): Tagger {
   let queue: Promise<unknown> = Promise.resolve();
   const run = async (text: string, knownPeople: string[]) => {
     const res = await ctx.completion({
@@ -20,10 +44,20 @@ function makeTagger(ctx: LlamaContext): Tagger {
     });
     return parseModelOutput(res.text) as Partial<TagFields> | null;
   };
+  const runWithDeadline = async (text: string, knownPeople: string[]) => {
+    const job = run(text, knownPeople);
+    const deadline = later(deadlineMs, TIMED_OUT);
+    const first = await Promise.race([job, deadline.promise]).finally(deadline.cancel);
+    if (first !== TIMED_OUT) return first;
+    await ctx.stopCompletion().catch(() => {});
+    const settle = later(settleMs, null);
+    await Promise.race([job.catch(() => null), settle.promise]).finally(settle.cancel);
+    return null;
+  };
   return {
     name: MODEL_NAME,
     tag(text, knownPeople) {
-      const next = queue.then(() => run(text, knownPeople)).catch(() => null);
+      const next = queue.then(() => runWithDeadline(text, knownPeople)).catch(() => null);
       queue = next;
       return next;
     },
