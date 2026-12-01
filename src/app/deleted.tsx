@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PressableScale } from '@/components/PressableScale';
 import { useData, useDeletedEntries } from '@/data/DataProvider';
+import { deletePhotos } from '@/data/photos';
 import { formatEntryTime } from '@/domain/dates';
 import { daysLeft, KEEP_DAYS } from '@/domain/recentlyDeleted';
 import type { EntryWithTags } from '@/domain/types';
@@ -32,8 +33,13 @@ export default function DeletedScreen() {
 
   const confirmPurge = async () => {
     if (!store || !pending) return;
-    if (pending.kind === 'one') await store.purgeEntry(pending.entry.id);
-    else for (const e of entries ?? []) await store.purgeEntry(e.id);
+    // An entry's photos go with it, for good.
+    const purge = async (id: string) => {
+      await store.purgeEntry(id);
+      deletePhotos(id);
+    };
+    if (pending.kind === 'one') await purge(pending.entry.id);
+    else for (const e of entries ?? []) await purge(e.id);
     setPending(null);
     changed();
   };
