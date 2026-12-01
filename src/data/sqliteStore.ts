@@ -102,6 +102,28 @@ export function openSqliteStore(): Promise<JournalStore> {
   return opening;
 }
 
+/**
+ * Erases everything Cicada keeps on the phone: closes the database, destroys its
+ * key, then deletes the database file and its -wal/-shm/-journal side files. The
+ * key goes first, so even if a file survived it could never be read again. The
+ * next openSqliteStore() starts a new, empty database with a new key.
+ */
+export async function eraseAllData(): Promise<void> {
+  const open = opening;
+  opening = null;
+  if (open) {
+    const store = await open.catch(() => null);
+    if (store instanceof SqliteStore) await store.close();
+  }
+  await SecureStore.deleteItemAsync(KEY_NAME);
+  try {
+    await SQLite.deleteDatabaseAsync(DB_NAME);
+  } catch (e) {
+    // No database file is fine (already erased). Anything else is reported; the data is unreadable anyway.
+    if (!/not ?found/i.test(String(e))) throw e;
+  }
+}
+
 async function open(): Promise<JournalStore> {
   const key = await databaseKey();
   const db = await SQLite.openDatabaseAsync(DB_NAME);
@@ -156,6 +178,11 @@ type DayRow = {
 
 class SqliteStore implements JournalStore {
   constructor(private db: SQLite.SQLiteDatabase) {}
+
+  /** Used only by eraseAllData: the file can't be deleted while it's open. */
+  close(): Promise<void> {
+    return this.db.closeAsync();
+  }
 
   private async queryEntries(where: string, order: string, ...params: (string | number)[]): Promise<EntryWithTags[]> {
     const rows = await this.db.getAllAsync<EntryRow>(
