@@ -93,6 +93,24 @@ export const opening = {
 // Slow on purpose (Motion rule 5): it should feel alive, never busy.
 export const orbit = { period: 120000, bob: 3, bobCycles: 20 } as const;
 
+// The three systems on the Mind map (Decision 0020) drift `reach` pt round a
+// small circle, once every `period` ms, each starting at its own point. Like
+// the orbits: alive, never busy (Motion rule 5).
+export const drift = { period: 40000, reach: 3 } as const;
+
+// A placeholder card while the Mind map is being fitted: it fades to `low`
+// and back once every `period` ms (Motion rule 5: a skeleton breathes every 1.4 s).
+export const breathe = { period: 1400, low: 0.55 } as const;
+
+// A page sliding in from the right over the one below (a Mind map row, whose ›
+// points that way), and back out. Android's own slide can't be sped up and
+// felt slow (founder, 2026-12-02). `dim` is how dark the page below gets.
+export const push = {
+  in: { duration: 320, easing: curves.out },
+  out: { duration: 240, easing: curves.out },
+  dim: 0.6,
+} as const;
+
 // The You section fan on the right edge (Board 6, 2B): the pills slide out
 // from the edge, each a little later than the one above, and settle with no bounce.
 export const fan = { open: springs.settle, close: { duration: 240, dampingRatio: 1 }, stagger: 8, travel: 28 } as const;

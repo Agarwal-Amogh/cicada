@@ -44,7 +44,10 @@ const PAGES = [
   { name: 'you', href: '/you' as Href, label: 'You' },
 ] as const;
 const LAST = PAGES.length - 1;
-const pageOf = (path: string) => (path.startsWith('/you') ? 2 : path.startsWith('/habits') ? 1 : 0);
+// Which dock page an address is, or null for a screen opened over the pages
+// (an entry, a Mind map page). Those keep the page they opened from, so
+// nothing moves behind a screen while it grows in or shrinks home.
+const pageOf = (path: string) => (path === '/' ? 0 : path.startsWith('/habits') ? 1 : path.startsWith('/you') ? 2 : null);
 
 // Journal, Habits and You sit side by side as pages. A sideways swipe
 // anywhere moves them with the finger and can stop half way; letting go
@@ -56,7 +59,9 @@ export function AppTabs() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const page = pageOf(usePathname());
+  const here = pageOf(usePathname());
+  const [page, setPage] = useState(here ?? 0);
+  if (here !== null && here !== page) setPage(here);
   const progress = useSharedValue(page);
   // The page a swipe let go towards, so the route change it causes doesn't
   // restart the settle.

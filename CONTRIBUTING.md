@@ -125,3 +125,16 @@ New data (like habits) fits in as **a new column in the daily rows** (`src/insig
 ## Sample data
 
 On first launch, Cicada fills itself with a made-up 35-day month so the patterns have something to show. The "Your data" screen (You → Your data) switches between that and your own journal. To reset on a debug build: `adb shell run-as com.cicada.journal rm -f files/SQLite/cicada.db*`.
+
+## Mind map (replaces Patterns on You)
+
+The founder picked this on Board 7 (vault Decision 0020). The You fan is now Overview, Mind map, People, Growth. The screens are built on **sample data** from the Self Lab test build. Connecting the real model is the next job.
+
+- **The one seam:** `src/mindMap/mindMap.ts`. `useMindMap()` returns the last fitted model at once (no empty cards when the section opens); call `setMindMap(m)` after a refit. Keep the last model while refitting rather than clearing it. `null` only before the very first fit (breathing placeholders). `designTomorrow(ask)`, `askDays(query)` and `whatIf(sleepHours)` answer the three questions. Today they return `src/mindMap/sample.ts`. Replace their insides; no screen needs to change.
+- **The shapes:** `src/mindMap/types.ts`. Scores stay on the tag scale (-2..2). Links carry their outcome already worded with its direction ("more stress", "lower mood").
+- **No decimals on screen.** `src/mindMap/words.ts` turns numbers into words: strength (strong, clear, small), likely ranges ("likely okay to good"), ratios ("1 in 4"). Only "How it's fitted" shows a number: how much closer the model gets than the best simple guess, in percent. Please keep it that way.
+- **No badges without a reason.** "Early pattern" is the only one, for links still forming.
+- **Screens:** `src/components/mindmap/` (the section on You, the map, and the pages) and one route, `src/app/mind/[page].tsx` (`system`, `tomorrow`, `whatif`, `decide`, `ask`, `manual`, `loop`, `time`, `fitted`). A page opened from one of the three circles grows out of it and shrinks back carrying the circle's words (`MorphScreen` with a `face`, like a Journal card). A page opened from a list row slides in from the right (`via: 'slide'`, `SlideScreen`, Motion `push`: Android's own slide can't be sped up). The circles' drift pauses while a page is open so the page shrinks back onto the right spot.
+- **Not wired yet:** receipts in Your manual (`entryIds` are empty in the sample), "Not me" and "Try it for a week" only change the screen, "Use this plan" saves nothing. Cognitive navigator opens Your manual until it gets a page. Design tomorrow is now the first row in the list (the navy card is gone).
+- **What if** runs the model forward three days with tonight's sleep changed (sample numbers for now, through `whatIf`). **Decision lab** is real already: `src/mindMap/decide.ts` (tested) weighs your options from what you enter, after the Self Lab build's `compareDecisions`. It doesn't save anything yet.
+- The old `PatternsSection` is unused but kept. The sleep, steps and screen time graphs are still reachable from the Mind map list.

@@ -21,7 +21,15 @@ export type IconName =
   | 'overview'
   | 'patterns'
   | 'people'
-  | 'growth';
+  | 'growth'
+  | 'mindmap'
+  | 'loop'
+  | 'book'
+  | 'branch'
+  | 'compass'
+  | 'scale'
+  | 'clock'
+  | 'gauge';
 
 // Cicada's line icons, drawn once here so every screen uses the same strokes.
 // 24-unit grid, round caps, stroke follows the text colour passed in.
@@ -92,6 +100,41 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
         </>
       )}
       {name === 'growth' && <Path d="M12 20v-9M12 13c-4 0-6-2.2-6-6 4 0 6 2.2 6 6zM12 11c0-3.4 2-5.6 6-5.6 0 3.4-2 5.6-6 5.6z" {...s} />}
+      {/* Mind map (Decision 0020): three linked systems, and its tools. */}
+      {name === 'mindmap' && (
+        <>
+          <Circle cx={7.5} cy={8.5} r={3.5} {...s} />
+          <Circle cx={17} cy={8.5} r={3} {...s} />
+          <Circle cx={12} cy={17} r={3} {...s} />
+          <Path d="M10.4 10.6l.6 3.6M14.6 10.6l-1.4 3.8" {...s} />
+        </>
+      )}
+      {name === 'loop' && <Path d="M4.5 12a7.5 7.5 0 0112.75-5.25L19.5 9M19.5 3.75V9h-5.25M19.5 12a7.5 7.5 0 01-12.75 5.25L4.5 15M4.5 20.25V15h5.25" {...s} />}
+      {name === 'book' && (
+        <Path d="M4 5.5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5.5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z" {...s} />
+      )}
+      {name === 'branch' && (
+        <>
+          <Circle cx={6} cy={18} r={2.2} {...s} />
+          <Circle cx={6} cy={6} r={2.2} {...s} />
+          <Circle cx={18} cy={9} r={2.2} {...s} />
+          <Path d="M6 8.2v7.6M6 15c0-3 2.2-4.5 9.8-5.4" {...s} />
+        </>
+      )}
+      {name === 'compass' && (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...s} />
+          <Path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z" {...s} />
+        </>
+      )}
+      {name === 'scale' && <Path d="M12 3.8v16.4M7.5 20.2h9M4.5 7.5h15M4.5 7.5l-2.3 6h4.6zM19.5 7.5l-2.3 6h4.6z" {...s} />}
+      {name === 'clock' && (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...s} />
+          <Path d="M12 7.5V12l3 2.2" {...s} />
+        </>
+      )}
+      {name === 'gauge' && <Path d="M3.8 16.5a8.2 8.2 0 1116.4 0M12 16.5l3.8-4.5" {...s} />}
     </Svg>
   );
 }

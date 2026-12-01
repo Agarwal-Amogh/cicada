@@ -15,9 +15,9 @@ import { look } from "@/components/inner/look";
 import { useInnerWorld } from "@/components/inner/useInnerWorld";
 import {
   GrowthSection,
-  PatternsSection,
   PeopleSection,
 } from "@/components/inner/YouSections";
+import { MindMapSection } from "@/components/mindmap/MindMapSection";
 import { useData, useDays, useEntries, useHabits } from "@/data/DataProvider";
 import {
   addDays,
@@ -50,10 +50,11 @@ const NAME_KEY = "name";
 /** Your portrait at the centre of the orbits. */
 const AVATAR = 96;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-type Tab = "overview" | "patterns" | "people" | "growth";
+type Tab = "overview" | "mindmap" | "people" | "growth";
 const SECTIONS: Section<Tab>[] = [
   { id: "overview", label: "Overview", icon: "overview" },
-  { id: "patterns", label: "Patterns", icon: "patterns" },
+  // Mind map replaced Patterns (Decision 0020).
+  { id: "mindmap", label: "Mind map", icon: "mindmap" },
   { id: "people", label: "People", icon: "people" },
   { id: "growth", label: "Growth", icon: "growth" },
 ];
@@ -162,12 +163,17 @@ export default function YouScreen() {
             </Text>
           </RevealView>
         )}
-        {tab !== "overview" && !inner.v && (
+        {tab !== "overview" && tab !== "mindmap" && !inner.v && (
           <Text style={[look.italic, { color: colors.textSecondary }]}>
             Reading your journal…
           </Text>
         )}
-        {tab === "patterns" && inner.v && <PatternsSection w={inner} />}
+        {tab === "mindmap" && (
+          <Text style={[type.subtitle, styles.blurb, { color: colors.textSecondary }]}>
+            How your days fit together. Fitted on this phone.
+          </Text>
+        )}
+        {tab === "mindmap" && <MindMapSection active={onYou} />}
         {tab === "people" && inner.v && <PeopleSection w={inner} />}
         {tab === "growth" && inner.v && <GrowthSection w={inner} />}
 
@@ -534,6 +540,7 @@ const styles = StyleSheet.create({
   },
   fill: { height: 4, borderRadius: 2 },
   row: { flexDirection: "row", alignItems: "center" },
+  blurb: { marginTop: -space.sm },
   tagline: {
     textAlign: "center",
     marginTop: -space.sm,

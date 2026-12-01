@@ -60,6 +60,8 @@ export default function RootLayout() {
             <Stack.Screen name="deleted" />
             <Stack.Screen name="calendar" />
             <Stack.Screen name="patterns" />
+            {/* Mind map pages draw their own way in: grown from a circle, or slid in from a list row. */}
+            <Stack.Screen name="mind/[page]" options={morphing} />
             <Stack.Screen name="compose" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
         </DataProvider>
