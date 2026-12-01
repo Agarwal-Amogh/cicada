@@ -13,6 +13,8 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { LockGate } from '@/components/lock/LockGate';
+import { OnboardingGate } from '@/components/lock/OnboardingGate';
 import { usePrivacyScreen } from '@/components/usePrivacyScreen';
 import { DataProvider } from '@/data/DataProvider';
 import { palettes } from '@/theme/tokens';
@@ -56,8 +58,12 @@ export default function RootLayout() {
             <Stack.Screen name="deleted" />
             <Stack.Screen name="calendar" />
             <Stack.Screen name="patterns" />
+            <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="lock-settings" />
             <Stack.Screen name="compose" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
+          <OnboardingGate />
+          <LockGate />
         </DataProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

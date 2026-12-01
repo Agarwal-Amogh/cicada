@@ -89,29 +89,49 @@ const MIGRATIONS = [
   `,
 ];
 
-/** The database key lives in the phone's secure storage, made once. */
+/**
+ * The database key lives in the phone's secure storage, made once. While Cicada's
+ * own lock is on, the plain key is gone (it is sealed, see security/lock.ts), and
+ * a new one must never be made in its place: that would lock the journal for good.
+ */
 async function databaseKey(): Promise<string> {
   const existing = await SecureStore.getItemAsync(KEY_NAME);
   if (existing) return existing;
+  if (await SecureStore.getItemAsync(LOCK_CONFIG)) throw new Error('locked');
   const bytes = Crypto.getRandomBytes(32);
   const key = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   await SecureStore.setItemAsync(KEY_NAME, key);
   return key;
 }
+const LOCK_CONFIG = 'cicada-lock';
 
 let opening: Promise<JournalStore> | null = null;
+let openKey: string | null = null;
 
 /**
  * Opens the encrypted database (SQLCipher) and brings its schema up to date.
  * Opens once per app run: two racing opens would each make a key, and the
- * database would end up locked with the one that got overwritten.
+ * database would end up locked with the one that got overwritten. With the lock
+ * on, the key comes from unlocking (PIN, fingerprint or recovery code).
  */
-export function openSqliteStore(): Promise<JournalStore> {
-  opening ??= open().catch((e) => {
+export function openSqliteStore(unlockedKey?: string): Promise<JournalStore> {
+  opening ??= open(unlockedKey).catch((e) => {
     opening = null;
     throw e;
   });
   return opening;
+}
+
+/** The key of the open database, kept in memory only while it is open (for lock settings). */
+export const currentDatabaseKey = () => openKey;
+
+/** Closes the database when the lock closes; the key is dropped from memory. */
+export async function closeSqliteStore(): Promise<void> {
+  const was = opening;
+  opening = null;
+  openKey = null;
+  const store = await was?.catch(() => null);
+  if (store instanceof SqliteStore) await store.close().catch(() => {});
 }
 
 /**
@@ -128,6 +148,8 @@ export async function eraseAllData(): Promise<void> {
     if (store instanceof SqliteStore) await store.close();
   }
   await SecureStore.deleteItemAsync(KEY_NAME);
+  await SecureStore.deleteItemAsync(LOCK_CONFIG); // the lock's seals belong to this journal
+  openKey = null;
   try {
     await SQLite.deleteDatabaseAsync(DB_NAME);
   } catch (e) {
@@ -136,23 +158,32 @@ export async function eraseAllData(): Promise<void> {
   }
 }
 
-async function open(): Promise<JournalStore> {
-  const key = await databaseKey();
+async function open(unlockedKey?: string): Promise<JournalStore> {
+  const key = unlockedKey ?? (await databaseKey());
+  // The key goes into a PRAGMA, so it must be exactly the 64 hex characters Cicada makes.
+  if (!/^[0-9a-f]{64}$/.test(key)) throw new Error('bad database key');
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   // Must be the first statement on the connection, on its own. The key is hex we made.
   await db.execAsync(`PRAGMA key = '${key}'`);
-  await db.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
-  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  const version = row?.user_version ?? 0;
-  for (let v = version; v < MIGRATIONS.length; v++) {
-    // Not withExclusiveTransactionAsync: that opens a second connection,
-    // which has no key and sees the encrypted file as "not a database".
-    await db.withTransactionAsync(async () => {
-      await db.execAsync(MIGRATIONS[v]);
-      await db.execAsync(`PRAGMA user_version = ${v + 1}`);
-    });
+  try {
+    await db.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
+    const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+    const version = row?.user_version ?? 0;
+    for (let v = version; v < MIGRATIONS.length; v++) {
+      // Not withExclusiveTransactionAsync: that opens a second connection,
+      // which has no key and sees the encrypted file as "not a database".
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(MIGRATIONS[v]);
+        await db.execAsync(`PRAGMA user_version = ${v + 1}`);
+      });
+    }
+    openKey = key;
+    return new SqliteStore(db);
+  } catch (e) {
+    // A wrong key shows up here ("file is not a database"): close the connection, keep nothing.
+    await db.closeAsync().catch(() => {});
+    throw e;
   }
-  return new SqliteStore(db);
 }
 
 type EntryRow = {

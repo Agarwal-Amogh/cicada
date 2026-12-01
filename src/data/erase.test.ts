@@ -39,11 +39,11 @@ describe('eraseAllData', () => {
     mockStoredKey = null;
   });
 
-  it('closes the database, destroys its key first, then deletes the files', async () => {
+  it('closes the database, destroys its key and the lock first, then deletes the files', async () => {
     await openSqliteStore();
     mockCalls.length = 0;
     await eraseAllData();
-    expect(mockCalls).toEqual(['close', 'deleteKey:cicada.db.key', 'deleteDb:cicada.db']);
+    expect(mockCalls).toEqual(['close', 'deleteKey:cicada.db.key', 'deleteKey:cicada-lock', 'deleteDb:cicada.db']);
   });
 
   it('opens a fresh database with a new key afterwards', async () => {
@@ -58,6 +58,6 @@ describe('eraseAllData', () => {
     await eraseAllData();
     mockCalls.length = 0;
     await eraseAllData();
-    expect(mockCalls).toEqual(['deleteKey:cicada.db.key', 'deleteDb:cicada.db']);
+    expect(mockCalls).toEqual(['deleteKey:cicada.db.key', 'deleteKey:cicada-lock', 'deleteDb:cicada.db']);
   });
 });

@@ -26,7 +26,7 @@ const clock = (ms: number) => {
 export default function SourcesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { mode, switchMode, syncPhone } = useData();
+  const { mode, switchMode, syncPhone, lockEnabled } = useData();
   const today = useMemo(() => dayKey(new Date()), []);
 
   const [usage, setUsage] = useState(false);
@@ -76,6 +76,15 @@ export default function SourcesScreen() {
         <Text style={[type.body, { color: colors.textSecondary }]}>
           Cicada reads these on your phone. Nothing is sent anywhere.
         </Text>
+
+        <PressableScale
+          onPress={() => router.push('/lock-settings')}
+          accessibilityRole="button"
+          accessibilityHint="Cicada's own PIN and fingerprint lock"
+          style={[lockStyles.row, { backgroundColor: colors.surface }]}>
+          <Text style={[type.headline, { color: colors.text, flex: 1 }]}>Lock</Text>
+          <Text style={[type.caption, { color: colors.textSecondary }]}>{lockEnabled ? 'On' : 'Off'} ›</Text>
+        </PressableScale>
 
         <Source
           title="Screen time"
@@ -244,4 +253,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   reading: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 2 },
   value: { fontVariant: ['tabular-nums'], textAlign: 'right' },
+});
+
+const lockStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, padding: space.lg },
 });

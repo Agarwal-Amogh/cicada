@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { addDays, dayKey } from '@/domain/dates';
 import { purgeCutoff } from '@/domain/recentlyDeleted';
@@ -6,12 +7,14 @@ import { hideSealed } from '@/domain/entryKinds';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 import type { HabitInput } from '@/insights/dailyRows';
 import { backfillTags } from '@/insights/tagger/runTagger';
+import { appLockDeps } from '@/security/appLock';
+import { eraseLock, readLock } from '@/security/lock';
 
 import { phoneSignalSource } from './phone/phoneSource';
 import { seedHabitsIfMissing, seedIfEmpty } from './seed/seedStore';
 import { deleteAllJournalExports } from './export';
 import { deleteAllPhotos } from './photos';
-import { eraseAllData, openSqliteStore } from './sqliteStore';
+import { closeSqliteStore, eraseAllData, openSqliteStore } from './sqliteStore';
 import { type JournalStore, syncSignals } from './store';
 
 /** What Cicada is showing: the sample month, or the user's own journal and phone data. */
@@ -19,6 +22,11 @@ export type DataMode = 'sample' | 'mine';
 const MODE = 'mode';
 /** How far back real phone data is read on each sync. */
 const SYNC_DAYS = 35;
+/** Even "lock straight away" allows a few seconds away (a notification, the app switcher). */
+const LOCK_GRACE_MS = 3000;
+
+/** checking: reading the lock settings; locked: waiting for PIN or fingerprint; open: the journal is readable. */
+export type LockState = 'checking' | 'locked' | 'open';
 
 type Data = {
   store: JournalStore | null;
@@ -36,6 +44,15 @@ type Data = {
    * (see eraseAllData). Cicada then starts an empty journal of the user's own.
    */
   eraseEverything: () => Promise<void>;
+  /** Cicada's own lock (security/lock.ts). */
+  lock: LockState;
+  lockEnabled: boolean;
+  /** Opens the journal with the key the lock screen unlocked. Throws if the key is wrong. */
+  unlock: (key: string) => Promise<void>;
+  /** Closes the journal now ("Lock" button); does nothing when the lock is off. */
+  lockNow: () => Promise<void>;
+  /** Reads the lock settings again after they change. */
+  refreshLock: () => Promise<void>;
 };
 
 const DataContext = createContext<Data>({
@@ -47,6 +64,11 @@ const DataContext = createContext<Data>({
   syncPhone: async () => {},
   switchMode: async () => {},
   eraseEverything: async () => {},
+  lock: 'checking',
+  lockEnabled: false,
+  unlock: async () => {},
+  lockNow: async () => {},
+  refreshLock: async () => {},
 });
 
 /** Opens the encrypted store once; fills it with the sample month, or syncs the phone. */
@@ -62,39 +84,88 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await syncSignals(phoneSignalSource(), s, addDays(today, -(SYNC_DAYS - 1)), today);
   }, []);
 
+  const [lock, setLock] = useState<LockState>('checking');
+  const [lockEnabled, setLockEnabled] = useState(false);
+  const autoLockMs = useRef(0);
+  const live = useRef(true);
+  useEffect(
+    () => () => {
+      live.current = false;
+    },
+    [],
+  );
+
+  /** Opens the journal (with the unlocked key when the lock is on) and gets it ready. */
+  const boot = useCallback(
+    async (key?: string) => {
+      const s = await openSqliteStore(key);
+      // Entries in Recently Deleted for over 30 days go for good.
+      await s.purgeDeletedBefore(purgeCutoff(Date.now()));
+      const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';
+      if (m === 'sample') {
+        await seedIfEmpty(s, dayKey(new Date()));
+        await seedHabitsIfMissing(s);
+      }
+      if (!live.current) return;
+      setMode(m);
+      setStore(s);
+      setLock('open');
+      // Tag any of the user's entries that were saved but never tagged.
+      backfillTags(s).then((n) => n > 0 && live.current && changed(), () => {});
+      if (m === 'mine') {
+        await sync(s).catch(() => {});
+        if (live.current) changed();
+      }
+    },
+    [sync, changed],
+  );
+
+  const refreshLock = useCallback(async () => {
+    const config = await readLock(appLockDeps);
+    setLockEnabled(!!config);
+    autoLockMs.current = Math.max(LOCK_GRACE_MS, (config?.autoLockSec ?? 0) * 1000);
+  }, []);
+
   useEffect(() => {
-    let live = true;
     (async () => {
       try {
         // A plain-text export left behind by an interrupted share never outlives the next start.
         try {
           deleteAllJournalExports();
         } catch {}
-        const s = await openSqliteStore();
-        // Entries in Recently Deleted for over 30 days go for good.
-        await s.purgeDeletedBefore(purgeCutoff(Date.now()));
-        const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';
-        if (m === 'sample') {
-          await seedIfEmpty(s, dayKey(new Date()));
-          await seedHabitsIfMissing(s);
-        }
-        if (!live) return;
-        setMode(m);
-        setStore(s);
-        // Tag any of the user's entries that were saved but never tagged.
-        backfillTags(s).then((n) => n > 0 && live && changed(), () => {});
-        if (m === 'mine') {
-          await sync(s).catch(() => {});
-          if (live) changed();
-        }
+        const config = await readLock(appLockDeps);
+        await refreshLock();
+        // With the lock on, nothing is opened until the lock screen hands over the key.
+        if (config) setLock('locked');
+        else await boot();
       } catch (e) {
-        if (live) setError(e instanceof Error ? e.message : String(e));
+        if (live.current) setError(e instanceof Error ? e.message : String(e));
       }
     })();
-    return () => {
-      live = false;
-    };
-  }, [sync, changed]);
+  }, [boot, refreshLock]);
+
+  const unlock = useCallback((key: string) => boot(key), [boot]);
+
+  const lockNow = useCallback(async () => {
+    if (!lockEnabled) return;
+    setStore(null);
+    setLock('locked');
+    await closeSqliteStore();
+  }, [lockEnabled]);
+
+  // Lock again after the chosen time away from the app.
+  useEffect(() => {
+    let awayAt: number | null = null;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') awayAt = Date.now();
+      if (state === 'active' && awayAt !== null) {
+        const away = Date.now() - awayAt;
+        awayAt = null;
+        if (lockEnabled && lock === 'open' && away >= autoLockMs.current) lockNow().catch(() => {});
+      }
+    });
+    return () => sub.remove();
+  }, [lockEnabled, lock, lockNow]);
 
   const syncPhone = useCallback(async () => {
     if (!store || mode !== 'mine') return;
@@ -117,6 +188,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const eraseEverything = useCallback(async () => {
     setStore(null);
+    await eraseLock(appLockDeps); // the lock's seals belong to the journal being erased
+    setLockEnabled(false);
     deleteAllJournalExports();
     deleteAllPhotos(); // photo files live outside the encrypted database
     await eraseAllData();
@@ -125,11 +198,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await fresh.setMeta(MODE, 'mine');
     setMode('mine');
     setStore(fresh);
+    setLock('open');
     changed();
   }, [changed]);
 
   return (
-    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode, eraseEverything }}>
+    <DataContext.Provider value={{ store, error, mode, version, changed, syncPhone, switchMode, eraseEverything, lock, lockEnabled, unlock, lockNow, refreshLock }}>
       {children}
     </DataContext.Provider>
   );
