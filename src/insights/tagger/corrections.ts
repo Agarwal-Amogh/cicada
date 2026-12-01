@@ -5,7 +5,7 @@
 import type { JournalStore } from '@/data/store';
 import type { Tags } from '@/domain/types';
 
-import { roundAway } from './rules/feelings';
+import { explain, roundAway } from './rules/feelings';
 import type { TagFields } from './types';
 import { toEmotion, toTrigger } from './vocabulary';
 
@@ -50,14 +50,22 @@ export function applyCorrection(current: Tags | null, changes: Partial<TagFields
 
 /** Saves the user's correction to one entry's tags and returns the saved tags. */
 export async function correctTags(
-  store: Pick<JournalStore, 'listEntries' | 'saveTags'>,
+  store: Pick<JournalStore, 'listEntries' | 'saveTags' | 'logCorrection' | 'transaction'>,
   entryId: string,
   changes: Partial<TagFields>,
 ): Promise<Tags> {
   const entry = (await store.listEntries()).find((e) => e.id === entryId);
   if (!entry) throw new Error('No such entry');
+  const before = entry.tags ?? { ...NEUTRAL, emotions: [], triggers: [], people: [], tagger: 'none' };
   const tags = applyCorrection(entry.tags, changes);
-  await store.saveTags(entryId, tags);
+  // The words behind the old emotions and triggers, so the memory can learn what this user means by them.
+  const text = [entry.title, entry.body].filter(Boolean).join('\n');
+  const found = explain(text, before.people.map((p) => p.toLowerCase()));
+  const evidence = [...found.emotions, ...found.triggers];
+  await store.transaction(async () => {
+    await store.saveTags(entryId, tags);
+    await store.logCorrection({ entryId, createdAt: Date.now(), before, after: tags, evidence });
+  });
   return tags;
 }
 
