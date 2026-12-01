@@ -1,3 +1,4 @@
+import type { PersonalWords } from '../memory/personalWords';
 import { EMOTIONS, TRIGGERS } from '../vocabulary';
 import { RELATIONS } from './people';
 import { BOUNDARY, findPhrases, normalise } from './text';
@@ -49,7 +50,7 @@ function after(tokens: string[], end: number, n: number) {
 export type Evidence = { tag: string; words: string };
 
 /** One pass over the entry that yields the tags and the words behind each. */
-function analyse(text: string, others: string[]) {
+function analyse(text: string, others: string[], personal?: PersonalWords) {
   const tokens = normalise(text);
   const names = new Set(others.map((o) => o.toLowerCase()));
   const someoneElses = (start: number) => {
@@ -83,9 +84,17 @@ function analyse(text: string, others: string[]) {
   let mood = 0;
   let energy = 0;
   const emotions: Evidence[] = [];
+  // The user's own meaning of a word, learned from their corrections, comes before the shared vocabulary.
+  const personalTag = (kind: 'emotion' | 'trigger', value: string, phrase: string): string | null => {
+    const rule = personal?.get(`${kind}:${phrase}`);
+    return rule ? rule.target : value;
+  };
+
   for (const m of findPhrases(tokens, emotionPhrases)) {
     if (someoneElses(m.start)) continue;
-    const w = weights.get(m.value)!;
+    const tag = personalTag('emotion', m.value, words(m.start, m.end));
+    if (tag === null) continue;
+    const w = weights.get(tag)!;
     const k = intense(m.start) ? 1.5 : 1;
     if (negated(m.start, m.end)) {
       mood += w.mood * -0.5 * k;
@@ -93,13 +102,15 @@ function analyse(text: string, others: string[]) {
     }
     mood += w.mood * k;
     energy += w.energy * k;
-    if (!emotions.some((e) => e.tag === m.value) && emotions.length < MAX) emotions.push({ tag: m.value, words: words(m.start, m.end) });
+    if (!emotions.some((e) => e.tag === tag) && emotions.length < MAX) emotions.push({ tag, words: words(m.start, m.end) });
   }
 
   const triggers: Evidence[] = [];
   for (const m of findPhrases(tokens, triggerPhrases)) {
     if (negated(m.start, m.end)) continue;
-    if (!triggers.some((t) => t.tag === m.value) && triggers.length < MAX) triggers.push({ tag: m.value, words: words(m.start, m.end) });
+    const tag = personalTag('trigger', m.value, words(m.start, m.end));
+    if (tag === null) continue;
+    if (!triggers.some((t) => t.tag === tag) && triggers.length < MAX) triggers.push({ tag, words: words(m.start, m.end) });
   }
 
   return { mood: clamp(roundAway(mood)), energy: clamp(roundAway(energy)), emotions, triggers };
@@ -109,13 +120,13 @@ function analyse(text: string, others: string[]) {
  * Emotions, triggers, mood and energy from word lists, negation and intensity.
  * `others` are lower-case names of people the entry mentions, so their feelings aren't counted as the writer's.
  */
-export function feelings(text: string, others: string[] = []) {
-  const a = analyse(text, others);
+export function feelings(text: string, others: string[] = [], personal?: PersonalWords) {
+  const a = analyse(text, others, personal);
   return { mood: a.mood, energy: a.energy, emotions: a.emotions.map((e) => e.tag), triggers: a.triggers.map((t) => t.tag) };
 }
 
 /** The words behind each emotion and trigger, so the app can show why it tagged an entry. Computed on demand; nothing extra is stored. */
-export function explain(text: string, others: string[] = []): { emotions: Evidence[]; triggers: Evidence[] } {
-  const a = analyse(text, others);
+export function explain(text: string, others: string[] = [], personal?: PersonalWords): { emotions: Evidence[]; triggers: Evidence[] } {
+  const a = analyse(text, others, personal);
   return { emotions: a.emotions, triggers: a.triggers };
 }
