@@ -225,6 +225,10 @@ class SqliteStore implements JournalStore {
     );
   }
 
+  async updateEntry(id: string, c: Pick<Entry, 'title' | 'body' | 'mood'>) {
+    await this.db.runAsync('UPDATE entries SET title = ?, body = ?, mood = ? WHERE id = ?', c.title, c.body, c.mood, id);
+  }
+
   async saveTags(entryId: string, t: Tags) {
     await this.db.runAsync(
       `INSERT OR REPLACE INTO tags (entry_id, mood, energy, emotions, triggers, people, tagger)

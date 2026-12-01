@@ -51,7 +51,9 @@ export function DayStats({ signals, usual, habits, done }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.grid}>
-        {tiles.map((t) => {
+        {tiles
+          .filter((t) => t.value !== null || t.usual !== null)
+          .map((t) => {
           const off = t.value !== null && offUsual(t.value, t.usual);
           return (
             <View

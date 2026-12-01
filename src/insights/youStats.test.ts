@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { EntryWithTags } from '@/domain/types';
 
-import { daysKept, moodMix, mostDays, wordCount, writingSince } from './youStats';
+import { daysKept, moodLine, moodMix, mostDays, wordCount, writingSince } from './youStats';
 
 const entry = (day: string, mood: number | null, body = 'a b c'): EntryWithTags => ({
   id: `${day}-${body}`,
@@ -35,6 +35,12 @@ describe('you stats', () => {
   it('names the mood most days had, the better one on a tie', () => {
     expect(mostDays([1, 0, 0, 1, 0])).toBe(3);
     expect(mostDays([0, 0, 0, 0, 0])).toBeNull();
+  });
+
+  it('only names a mood that clearly leads', () => {
+    expect(moodLine([1, 1, 1, 6, 1], 'this month')).toBe('Most days this month felt good.');
+    // Great and rough tie: never say "great".
+    expect(moodLine([6, 5, 3, 3, 6], 'lately')).toBe('A mixed stretch: 9 good or great days, 11 low or rough.');
   });
 
   it('finds the first day written', () => {

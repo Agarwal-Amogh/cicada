@@ -8,6 +8,8 @@ export interface JournalStore {
   /** Newest first, each with its tags if tagged. */
   listEntries(): Promise<EntryWithTags[]>;
   addEntry(entry: Entry): Promise<void>;
+  /** Changes an entry's title, words and mood (editing an older entry). Its tags are redone by the caller. */
+  updateEntry(id: string, change: Pick<Entry, 'title' | 'body' | 'mood'>): Promise<void>;
   /** One entry, wherever it is (journal or Recently Deleted). Null if it's gone for good. */
   getEntry(id: string): Promise<EntryWithTags | null>;
   /** Entries in Recently Deleted, most recently deleted first. */

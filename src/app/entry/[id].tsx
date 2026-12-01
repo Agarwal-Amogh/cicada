@@ -11,6 +11,7 @@ import { DayStats } from '@/components/DayStats';
 import { FloatingPane } from '@/components/FloatingPane';
 import { Icon } from '@/components/Icon';
 import { PressableScale } from '@/components/PressableScale';
+import { RichBody } from '@/components/RichBody';
 import { useDayStats } from '@/components/useDayStats';
 import { useData } from '@/data/DataProvider';
 import { listPhotos } from '@/data/photos';
@@ -18,6 +19,7 @@ import { formatEntryTime, startOfDay } from '@/domain/dates';
 import { hoursMinutesShort } from '@/domain/dayStats';
 import { entryMood } from '@/domain/journalColumns';
 import { KEEP_DAYS } from '@/domain/recentlyDeleted';
+import { plainText } from '@/domain/richText';
 import type { EntryWithTags } from '@/domain/types';
 import { dockSwap } from '@/theme/motionCurves';
 import { useReduceMotion } from '@/theme/useReduceMotion';
@@ -41,14 +43,14 @@ export default function EntryScreen() {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { store, changed } = useData();
+  const { store, changed, version } = useData();
   const [entry, setEntry] = useState<EntryWithTags | null | undefined>(undefined);
   const [open, setOpen] = useState<Open>('none');
   const [confirming, setConfirming] = useState(false);
   const [voice, setVoice] = useState<Voice | null>(null);
   const photos = useMemo(() => (entry ? listPhotos(entry.id) : []), [entry]);
   const stats = useDayStats(entry?.day ?? null);
-  const text = entry ? [entry.title, entry.body].filter(Boolean).join('. ') : '';
+  const text = entry ? [entry.title, plainText(entry.body)].filter(Boolean).join('. ') : '';
   const read = useReadAloud(text);
 
   useEffect(() => {
@@ -59,7 +61,8 @@ export default function EntryScreen() {
     return () => {
       live = false;
     };
-  }, [store, id]);
+  // Reload after an edit (version bumps on every write).
+  }, [store, id, version]);
 
   // Android Back closes what's open first (Motion rule 14), then stops reading.
   useEffect(() => {
@@ -161,6 +164,17 @@ export default function EntryScreen() {
 
       {open === 'menu' && (
         <FloatingPane bottom={paneBottom} style={styles.menu}>
+          <PressableScale
+            onPress={() => {
+              setOpen('none');
+              read.stop();
+              if (entry) router.push({ pathname: '/write', params: { id: entry.id } });
+            }}
+            accessibilityRole="button"
+            style={styles.menuItem}>
+            <Icon name="edit" color={colors.text} />
+            <Text style={[styles.menuText, { color: colors.text }]}>Edit</Text>
+          </PressableScale>
           <PressableScale onPress={() => setOpen('voice')} accessibilityRole="button" style={styles.menuItem}>
             <Icon name="voice" color={colors.text} />
             <View>
@@ -287,26 +301,22 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 /** The entry's words. While ElevenLabs reads, the word being spoken is lit. */
 function Body({ entry, spoken, words }: { entry: EntryWithTags; spoken: number; words: { from: number; to: number }[] }) {
   const colors = useColors();
-  if (spoken < 0) {
-    return (
-      <Text style={[type.entry, { color: colors.text }]} selectable>
-        {entry.body}
-      </Text>
-    );
-  }
+  if (spoken < 0) return <RichBody body={entry.body} />;
+  // While it is read aloud, the plain words show, with the one being spoken lit.
   // Spoken text is "title. body"; light only words that fall in the body.
+  const body = plainText(entry.body);
   const offset = entry.title ? entry.title.length + 2 : 0;
   const w = words[spoken];
   const from = w ? w.from - offset : -1;
   const to = w ? w.to - offset : -1;
   if (from < 0) {
-    return <Text style={[type.entry, { color: colors.text }]}>{entry.body}</Text>;
+    return <Text style={[type.entry, { color: colors.text }]}>{body}</Text>;
   }
   return (
     <Text style={[type.entry, { color: colors.text }]}>
-      {entry.body.slice(0, from)}
-      <Text style={{ backgroundColor: colors.accentTint, fontFamily: fonts.readMedium }}>{entry.body.slice(from, to)}</Text>
-      {entry.body.slice(to)}
+      {body.slice(0, from)}
+      <Text style={{ backgroundColor: colors.accentTint, fontFamily: fonts.readMedium }}>{body.slice(from, to)}</Text>
+      {body.slice(to)}
     </Text>
   );
 }

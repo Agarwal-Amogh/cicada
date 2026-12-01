@@ -15,7 +15,9 @@ export type IconName =
   | 'close'
   | 'trash'
   | 'voice'
-  | 'open';
+  | 'open'
+  | 'edit'
+  | 'search';
 
 // Cicada's line icons, drawn once here so every screen uses the same strokes.
 // 24-unit grid, round caps, stroke follows the text colour passed in.
@@ -68,6 +70,8 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
       {name === 'trash' && <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" {...s} />}
       {name === 'voice' && <Path d="M11 5L6 9H3v6h3l5 4zM15.5 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" {...s} />}
       {name === 'open' && <Path d="M7 17L17 7M8 7h9v9" {...s} />}
+      {name === 'edit' && <Path d="M4 20h4L19 9l-4-4L4 16z" {...s} />}
+      {name === 'search' && <Path d="M10.5 4.5a6 6 0 110 12 6 6 0 010-12zM19.5 19.5l-4.6-4.6" {...s} />}
     </Svg>
   );
 }

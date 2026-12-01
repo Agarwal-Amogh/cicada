@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
-import { TodayHabits } from '@/components/habits/TodayHabits';
+import { BottomFade } from '@/components/BottomFade';
 import { Icon } from '@/components/Icon';
 import { JournalCard } from '@/components/journal/JournalCard';
 import { InsightNote } from '@/components/journal/InsightNote';
@@ -21,13 +21,13 @@ import { fonts, radius, space, type, useColors } from '@/theme/tokens';
 const SUPPORT_DISMISSED = 'support-dismissed';
 
 // The Journal screen (Decisions 0013 and 0014, the "kept" look): the big
-// title with the count, a calendar button, today's habits, one insight note
+// title with the count, a calendar button, one insight note
 // when there is something real to say, then every entry as its own card in
 // two columns, and the +.
 export default function JournalScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { error, store, changed } = useData();
+  const { error, store } = useData();
   const entries = useEntries();
   const deleted = useDeletedEntries();
   // Today is read once per mount; good enough for a journal opened daily.
@@ -35,10 +35,6 @@ export default function JournalScreen() {
   const days = useDays(addDays(today, -(PATTERN_WINDOW_DAYS - 1)), today);
   // Habit ticks for the pattern window and the letter's (about two months).
   const habits = useHabits(addDays(today, -60), today);
-  const doneToday = useMemo(
-    () => new Set((habits?.checks ?? []).filter((c) => c.day === today).map((c) => c.habitId)),
-    [habits, today],
-  );
 
   const columns = useMemo(() => journalColumns(entries ?? []), [entries]);
   // Entries the user said "not now" to on the support card.
@@ -95,17 +91,6 @@ export default function JournalScreen() {
           <Icon name="calendar" color={colors.text} />
         </PressableScale>
       </View>
-      {habits && (
-        <TodayHabits
-          habits={habits.habits}
-          done={doneToday}
-          onToggle={async (id, done) => {
-            await store?.setHabitCheck(id, today, done);
-            changed();
-          }}
-          onManage={() => router.push('/habits')}
-        />
-      )}
       {/* One card at a time (Decision 0007): support comes before any insight. */}
       {support ? (
         <SupportCard onDismiss={dismissSupport} />
@@ -148,6 +133,7 @@ export default function JournalScreen() {
         pointerEvents="none"
         style={[styles.statusBar, { height: insets.top, backgroundColor: colors.background }]}
       />
+      <BottomFade height={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl} />
       <WriteButton onPress={() => router.push('/write')} />
     </View>
   );

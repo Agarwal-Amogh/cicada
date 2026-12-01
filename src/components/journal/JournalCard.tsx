@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableScale } from '@/components/PressableScale';
 import { startOfDay } from '@/domain/dates';
 import { CARD_MAX_LINES, entryMood } from '@/domain/journalColumns';
+import { plainText } from '@/domain/richText';
 import type { EntryWithTags } from '@/domain/types';
 import { radius, space, type, useColors, useMoodColor } from '@/theme/tokens';
 
@@ -17,7 +18,8 @@ export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress:
   const moodColor = useMoodColor();
   const mood = entryMood(entry);
   const d = startOfDay(entry.day);
-  const short = entry.body.trim().length < 40;
+  const words = plainText(entry.body).replace(/\s*\n\s*/g, ' ');
+  const short = words.trim().length < 40;
 
   return (
     <PressableScale
@@ -37,7 +39,7 @@ export function JournalCard({ entry, onPress }: { entry: EntryWithTags; onPress:
       </View>
       <Text style={[type.cardText, { color: colors.text, marginTop: short ? space.lg : space.xl + space.xs }]} numberOfLines={CARD_MAX_LINES}>
         {entry.title ? `${entry.title}. ` : ''}
-        {entry.body}
+        {words}
       </Text>
     </PressableScale>
   );

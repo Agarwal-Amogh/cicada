@@ -37,3 +37,9 @@ export function deletePhotos(entryId: string): void {
   const dir = folder(entryId);
   if (dir.exists) dir.delete();
 }
+
+/** Removes one photo from an entry (edited out). */
+export function deletePhotoFile(uri: string): void {
+  const f = new File(uri);
+  if (f.exists) f.delete();
+}

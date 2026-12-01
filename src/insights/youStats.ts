@@ -42,6 +42,23 @@ export function mostDays(counts: number[]): number | null {
   return best;
 }
 
+/**
+ * One plain sentence about a mood mix (Rough..Great counts). Names a mood only
+ * when it clearly leads (over 40% of days, ahead of the next); otherwise says
+ * it was mixed and gives the two sides, so a tie never reads as "great".
+ */
+export function moodLine(counts: number[], when: string): string {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return '';
+  const labels = ['rough', 'low', 'okay', 'good', 'great'];
+  const order = counts.map((c, i) => [c, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  const [top, next] = order;
+  if (top[0] / total > 0.4 && top[0] > next[0]) return `Most days ${when} felt ${labels[top[1]]}.`;
+  const up = counts[3] + counts[4];
+  const down = counts[0] + counts[1];
+  return `A mixed stretch: ${up} good or great ${up === 1 ? 'day' : 'days'}, ${down} low or rough.`;
+}
+
 /** The first day anything was written. */
 export function writingSince(entries: Pick<EntryWithTags, 'day'>[]): DayKey | null {
   return entries.reduce<DayKey | null>((min, e) => (min === null || e.day < min ? e.day : min), null);

@@ -6,17 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
-import { HabitGrid } from '@/components/habits/HabitGrid';
+import { BottomFade } from '@/components/BottomFade';
+import { TodayHabits } from '@/components/habits/TodayHabits';
 import { PressableScale } from '@/components/PressableScale';
 import { CountUp } from '@/components/you/CountUp';
 import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
-import { addDays, dayKey, monthTitle, shortDate, weekStart } from '@/domain/dates';
-import { habitMonth } from '@/habits/habitMonth';
+import { addDays, dayKey, dayOfMonth, monthTitle, shortDate, weekStart } from '@/domain/dates';
 import { monthStart } from '@/insights/moodGrid';
 import { findPatterns } from '@/insights/patterns';
 import { PATTERN_WINDOW_DAYS } from '@/insights/weekNote';
 import { lastFullWeek, weeklyLetter } from '@/insights/weeklyLetter';
-import { daysKept, moodMix, mostDays, wordCount, writingSince } from '@/insights/youStats';
+import { daysKept, moodLine, moodMix, wordCount, writingSince } from '@/insights/youStats';
 import { fillIn, growIn } from '@/theme/motionCurves';
 import { useReduceMotion } from '@/theme/useReduceMotion';
 import { fonts, MOOD_LABELS, radius, space, type, useColors, useMoodColor } from '@/theme/tokens';
@@ -36,7 +36,7 @@ export default function YouScreen() {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const entries = useEntries();
-  const { mode, store } = useData();
+  const { mode, store, changed } = useData();
   const today = useMemo(() => dayKey(new Date()), []);
   const from = addDays(today, -(PATTERN_WINDOW_DAYS - 1));
   const days = useDays(from, today);
@@ -61,8 +61,8 @@ export default function YouScreen() {
     () => (entries && days && habits ? weeklyLetter(entries, days, today, habits) : null),
     [entries, days, habits, today],
   );
-  const habitRows = useMemo(
-    () => (habits ? habitMonth(monthStart(today), habits.habits, habits.checks, today) : []),
+  const doneToday = useMemo(
+    () => new Set((habits?.checks ?? []).filter((c) => c.day === today).map((c) => c.habitId)),
     [habits, today],
   );
   const week = lastFullWeek(today);
@@ -71,9 +71,11 @@ export default function YouScreen() {
   const month = monthStart(today);
   const thisMonth = (entries ?? []).filter((e) => e.day >= month).length;
   const words = useMemo(() => wordCount(entries ?? []), [entries]);
-  const mix = useMemo(() => moodMix(entries ?? [], month, today), [entries, month, today]);
+  // Early in a month there is little to show, so the card looks back 30 days instead.
+  const young = dayOfMonth(today) < 8;
+  const mixFrom = young ? addDays(today, -29) : month;
+  const mix = useMemo(() => moodMix(entries ?? [], mixFrom, today), [entries, mixFrom, today]);
   const mixDays = mix.reduce((a, b) => a + b, 0);
-  const most = mostDays(mix);
   const since = writingSince(entries ?? []);
   const daysWritten = useMemo(() => new Set((entries ?? []).filter((e) => e.day >= from).map((e) => e.day)).size, [entries, from]);
   const initial = (name?.trim()[0] ?? '✦').toUpperCase();
@@ -163,14 +165,17 @@ export default function YouScreen() {
           ))}
         </View>
 
-        {mixDays > 0 && (
+        {entries && (
           <View style={[styles.card, { backgroundColor: colors.surface }]}>
             <View style={styles.head}>
-              <Text style={[type.caption, { color: colors.textSecondary }]}>Mood this month</Text>
+              <Text style={[type.caption, { color: colors.textSecondary }]}>{young ? 'Mood, last 30 days' : 'Mood this month'}</Text>
               <Text style={[type.caption, { color: colors.textSecondary }]}>
                 {mixDays} {mixDays === 1 ? 'day' : 'days'}
               </Text>
             </View>
+            {mixDays === 0 && (
+              <Text style={[type.entrySmall, { color: colors.textSecondary }]}>No moods yet. Tap one when you finish an entry.</Text>
+            )}
             <View style={styles.mix} accessible accessibilityLabel={MOOD_LABELS.map((l, i) => `${l} ${mix[i]}`).reverse().join(', ')}>
               {[4, 3, 2, 1, 0].map((lvl, i) =>
                 mix[lvl] > 0 ? (
@@ -192,9 +197,7 @@ export default function YouScreen() {
                 </View>
               ))}
             </View>
-            {most !== null && (
-              <Text style={[type.entrySmall, { color: colors.text }]}>Most days this month felt {MOOD_LABELS[most].toLowerCase()}.</Text>
-            )}
+            {mixDays > 0 && <Text style={[type.entrySmall, { color: colors.text }]}>{moodLine(mix, young ? 'lately' : 'this month')}</Text>}
           </View>
         )}
 
@@ -252,23 +255,27 @@ export default function YouScreen() {
         )}
 
         {habits && (
-          <PressableScale
-            onPress={() => router.push('/habits')}
-            accessibilityRole="button"
-            accessibilityHint="Opens your habits"
-            style={[styles.card, { backgroundColor: colors.surface }]}>
-            <View style={styles.head}>
+          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <PressableScale onPress={() => router.push('/habits')} accessibilityRole="button" accessibilityHint="Opens your habits" style={styles.head}>
               <Text style={[type.headline, { color: colors.text, flex: 1 }]}>Habits · {monthTitle(today)}</Text>
               <Text style={[type.caption, { color: colors.textSecondary }]}>{habits.habits.length ? 'Edit ›' : 'Add ›'}</Text>
-            </View>
+            </PressableScale>
             {habits.habits.length ? (
-              <HabitGrid rows={habitRows} />
+              <TodayHabits
+                habits={habits.habits}
+                done={doneToday}
+                onToggle={async (id, done) => {
+                  await store?.setHabitCheck(id, today, done);
+                  changed();
+                }}
+                onManage={() => router.push('/habits')}
+              />
             ) : (
               <Text style={[type.entrySmall, { color: colors.textSecondary }]}>
                 Track a few daily habits, and Cicada will tell you which ones really change your days.
               </Text>
             )}
-          </PressableScale>
+          </View>
         )}
 
         <PressableScale
@@ -279,6 +286,7 @@ export default function YouScreen() {
           <Text style={[type.caption, { color: colors.textSecondary }]}>{mode === 'sample' ? 'Sample month' : 'This phone'} ›</Text>
         </PressableScale>
       </ScrollView>
+      <BottomFade height={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl} />
       <View pointerEvents="none" style={[styles.statusBar, { height: insets.top, backgroundColor: colors.background }]} />
     </View>
   );
