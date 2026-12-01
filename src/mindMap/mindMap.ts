@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useData } from '@/data/DataProvider';
+import { track } from '@/observability/telemetry';
 import { type SelfLab, timeMachine, useSelfLab } from '@/selflab';
 
 import { daysFrom, tomorrowFrom, toMindMap, whatIfFrom } from './fromLab';
@@ -77,22 +78,35 @@ async function waitForLab(): Promise<SelfLab | null> {
 }
 
 /** Plans for tomorrow that fit what you asked for. */
-export async function designTomorrow(ask: TomorrowAsk): Promise<TomorrowAnswer> {
-  const l = await waitForLab();
-  if (!l) return { plans: [], outlook: [], note: 'Your model is still being fitted. Try again in a moment.' };
-  return tomorrowFrom(l, ask);
+export function designTomorrow(ask: TomorrowAsk): Promise<TomorrowAnswer> {
+  // A question asked before the model is ready gets no answer: a failed request.
+  let answered = false;
+  return track('mindmap.designTomorrow', async () => {
+    const l = await waitForLab();
+    if (!l) return { plans: [], outlook: [], note: 'Your model is still being fitted. Try again in a moment.' };
+    answered = true;
+    return tomorrowFrom(l, ask);
+  }, () => answered);
 }
 
 /** The days that match a kind of day, and what they shared. */
-export async function askDays(query: string): Promise<DaysAnswer> {
-  const l = await waitForLab();
-  if (!l) return { understood: [], matches: 0, unclear: 0, shared: [], days: [] };
-  return daysFrom(l, query);
+export function askDays(query: string): Promise<DaysAnswer> {
+  let answered = false;
+  return track('mindmap.askDays', async () => {
+    const l = await waitForLab();
+    if (!l) return { understood: [], matches: 0, unclear: 0, shared: [], days: [] };
+    answered = true;
+    return daysFrom(l, query);
+  }, () => answered);
 }
 
 /** The next three days if you sleep `sleep` hours tonight, against as usual. */
-export async function whatIf(sleep: number): Promise<WhatIfAnswer> {
-  const l = await waitForLab();
-  if (!l) return { usualSleep: 7, paths: [], note: 'Your model is still being fitted. Try again in a moment.' };
-  return whatIfFrom(l, sleep);
+export function whatIf(sleep: number): Promise<WhatIfAnswer> {
+  let answered = false;
+  return track('mindmap.whatIf', async () => {
+    const l = await waitForLab();
+    if (!l) return { usualSleep: 7, paths: [], note: 'Your model is still being fitted. Try again in a moment.' };
+    answered = true;
+    return whatIfFrom(l, sleep);
+  }, () => answered);
 }

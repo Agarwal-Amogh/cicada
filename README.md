@@ -116,6 +116,35 @@ npm run lint
 
 > Windows note: Reanimated and Gesture Handler build objects at very long paths. If the native build fails with `ninja: error: mkdir(...)`, use ninja 1.12 or newer in the Android SDK's CMake (the bundled 1.10 ignores Windows long paths).
 
+## Observability dashboard (wHACKiest Brownie Challenge 3)
+
+A live dashboard of what the app is doing: requests per minute, failed requests and error rate, average and P95 latency, and active devices. Every number is computed from events the app sends after a real operation finishes on the phone. Nothing is seeded, simulated or typed in; an idle server shows zeros.
+
+**Open it**
+
+```bash
+npm run dashboard         # on the laptop that runs Metro
+```
+
+Then open **http://localhost:8090**. It updates every second over a live stream (SSE). The server also prints its LAN address (e.g. `http://192.168.137.1:8090`), which any device on the same network can open.
+
+The app finds the server by itself in a dev build: it posts to port 8090 on the same host that serves the JS bundle. For another setup, set `EXPO_PUBLIC_TELEMETRY_URL=http://<host>:8090`. A release build without that variable sends nothing.
+
+**What counts**
+
+| On the dashboard | Comes from |
+|---|---|
+| Requests | Every encrypted-store call (`store.listEntries`, `store.addEntry`, `store.setHabitCheck`…), tagging (`tagger.tagAndSave`, `tagger.<model>`), the Self Lab fit (`selflab.fit`), the Mind map questions (`mindmap.designTomorrow`, `mindmap.askDays`, `mindmap.whatIf`), and each screen opened (`screen.write`, `screen.entry/[id]`…) |
+| Failed | A store call that throws, a tagger that times out or gives an unusable answer, a Mind map question asked before the model is ready |
+| Latency | Measured on the phone around each operation (screen opens have no latency and are left out). Average and P95 over the last 5 minutes |
+| Active devices | Distinct anonymous device ids heard from in the last 60 s. An open app sends a heartbeat every 15 s |
+
+Things to try (each shows up in the live log within a second or two): write and save an entry, open an entry, tick a habit, open the Mind map and ask "What if" or "Design tomorrow", open Recently Deleted.
+
+**Privacy.** Each event has exactly six fields: operation name (fixed in code), ok, duration in ms, time, kind, and a random device id made on the phone. Never journal text, titles, tags, people or error messages. The server refuses any event with other fields or a free-text name. Events are kept in `observability/data/events.jsonl` on the laptop (git-ignored).
+
+Code: `src/observability/` (in the app), `observability/` (server, metrics, dashboard page). Tests: `npm test` and `npm run test:dashboard`.
+
 ## Project layout
 
 ```

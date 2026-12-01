@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
 import type { JournalStore } from '@/data/store';
 import { addDays, dayKey } from '@/domain/dates';
+import { trackSync } from '@/observability/telemetry';
 
 import { type SelfLab, selfLab } from './selfLab';
 import type { Correction } from './types';
@@ -108,7 +109,7 @@ export function useSelfLab(): SelfLab | null {
     const t = setTimeout(() => {
       // Another screen may have fitted the same journal while this one waited.
       if (cache && same(cache.key, key)) return setFitted(cache);
-      const lab = selfLab(entries!, { signals: signals!, habits: habits!, corrections: fixes });
+      const lab = trackSync('selflab.fit', () => selfLab(entries!, { signals: signals!, habits: habits!, corrections: fixes }));
       cache = { key, lab };
       setFitted(cache);
       if (store) logVersion(store, lab);

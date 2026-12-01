@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Opening } from '@/components/Opening';
 import { usePrivacyScreen } from '@/components/usePrivacyScreen';
 import { DataProvider } from '@/data/DataProvider';
+import { useScreenTelemetry } from '@/observability/useScreenTelemetry';
 import { palettes } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -23,6 +24,8 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   // No screenshots, recordings or app-switcher thumbnails of the journal.
   usePrivacyScreen();
+  // Each screen opened shows on the observability dashboard (the route name only, never its contents).
+  useScreenTelemetry();
   const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
   const colors = palettes[scheme];
   const [loaded, error] = useFonts({

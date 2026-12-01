@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cicada Observability</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f4f3ef; --surface-1: #fcfcfb; --line: #e2e0da;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+    --series-1: #2a78d6; --critical: #e34948; --good: #008300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-0: #111110; --surface-1: #1a1a19; --line: #2e2d2a;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8e8d86;
+      --series-1: #3987e5; --critical: #e66767; --good: #0ca30c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--text-secondary); margin: 4px 0 0; }
+  .live { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+  .live.on .dot { background: var(--good); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .tile .label { color: var(--text-secondary); font-size: 13px; }
+  .tile .value { font-size: 34px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 4px 0 2px; letter-spacing: -0.02em; }
+  .tile .value small { font-size: 16px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+  .tile .note { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .flash { animation: flash .8s; }
+  @keyframes flash { from { background: color-mix(in srgb, var(--series-1) 14%, var(--surface-1)); } }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .legend { display: flex; gap: 16px; color: var(--text-secondary); font-size: 12.5px; margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  #chart { width: 100%; height: 200px; display: block; }
+  #chart .grid { stroke: var(--line); stroke-width: 1; }
+  #chart text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgb(0 0 0 / .12); display: none; font-variant-numeric: tabular-nums; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  @media (max-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 12.5px; }
+  td.n, th.n { text-align: right; }
+  td.op { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .scroll { overflow-x: auto; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; border: 1px solid var(--line); color: var(--text-secondary); }
+  .fail { color: var(--critical); font-weight: 600; }
+  .ok { color: var(--good); }
+  tr.new td { animation: flash 1.2s; }
+  .empty { color: var(--text-muted); padding: 14px 8px; }
+  footer { color: var(--text-muted); font-size: 12.5px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Cicada · Observability</h1>
+      <p class="sub">Live telemetry from the Cicada app on the phone. Every number below is computed from events the app sends after a real operation finishes. Names and timings only, never journal content.</p>
+    </div>
+    <span class="live" id="live"><span class="dot"></span><span id="liveText">connecting…</span></span>
+  </header>
+
+  <section class="tiles">
+    <div class="card tile" id="tRpm"><div class="label">Requests per minute</div><div class="value" id="rpm">–</div><div class="note" id="rpmNote">last 60 s</div></div>
+    <div class="card tile" id="tErr"><div class="label">Failed requests · error rate</div><div class="value" id="err">–</div><div class="note" id="errNote">last 5 min</div></div>
+    <div class="card tile" id="tLat"><div class="label">Latency · average / P95</div><div class="value" id="lat">–</div><div class="note" id="latNote">timed operations, last 5 min</div></div>
+    <div class="card tile" id="tAct"><div class="label">Active devices</div><div class="value" id="act">–</div><div class="note" id="actNote">heard from in the last 60 s</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Requests per minute, last 30 minutes</h2>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Succeeded</span><span><i style="background:var(--critical)"></i>Failed</span></div>
+    <svg id="chart" role="img" aria-label="Requests per minute, stacked succeeded and failed"></svg>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h2>Live event log</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Time</th><th>Operation</th><th>Result</th><th class="n">ms</th><th>Device</th></tr></thead>
+        <tbody id="log"><tr><td colspan="5" class="empty">Waiting for the app…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>By operation, last 5 minutes</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Operation</th><th class="n">Count</th><th class="n">Failed</th><th class="n">Avg ms</th><th class="n">P95 ms</th></tr></thead>
+        <tbody id="ops"><tr><td colspan="5" class="empty">No operations yet.</td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <footer id="foot">Requests = timed operations (store reads and writes, tagger, Self Lab fit, Mind map questions) plus screen opens. Presence heartbeats count only toward active devices.</footer>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmtMs = (v) => (v === null ? '–' : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString());
+const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let last = null;
+let seen = new Set();
+
+function setTile(tile, el, html) {
+  if (el.innerHTML !== html) {
+    el.innerHTML = html;
+    if (last) { tile.classList.remove('flash'); void tile.offsetWidth; tile.classList.add('flash'); }
+  }
+}
+
+function render(s) {
+  setTile($('tRpm'), $('rpm'), String(s.requestsLastMinute));
+  $('rpmNote').textContent = `last 60 s · ${s.totalRequests.toLocaleString()} since the server started`;
+  setTile($('tErr'), $('err'), `${s.failedWindow}<small>· ${(s.errorRate * 100).toFixed(1)}%</small>`);
+  $('errNote').textContent = `of ${s.requestsWindow} requests in the last 5 min · ${s.totalFailed} failed in all`;
+  setTile($('tLat'), $('lat'), s.avgMs === null ? '–' : `${fmtMs(s.avgMs)}<small>ms</small> / ${fmtMs(s.p95Ms)}<small>ms</small>`);
+  $('latNote').textContent = `${s.timedWindow} timed operations, last 5 min`;
+  setTile($('tAct'), $('act'), String(s.activeDevices));
+  $('actNote').textContent = `heard from in the last 60 s · ${s.devicesSeen} seen in all`;
+
+  const log = $('log');
+  if (!s.recent.length) log.innerHTML = '<tr><td colspan="5" class="empty">Waiting for the app…</td></tr>';
+  else {
+    const keys = s.recent.map((e) => `${e.t}|${e.op}|${e.ms}|${e.device}`);
+    log.innerHTML = s.recent.map((e, i) => `<tr class="${last && !seen.has(keys[i]) ? 'new' : ''}">
+      <td>${time(e.t)}</td><td class="op">${esc(e.op)}${e.kind === 'view' ? ' <span class="badge">screen</span>' : ''}</td>
+      <td class="${e.ok ? 'ok' : 'fail'}">${e.ok ? '✓ ok' : '✕ failed'}</td>
+      <td class="n">${e.kind === 'view' ? '' : fmtMs(e.ms)}</td><td>${esc(e.device)}</td></tr>`).join('');
+    seen = new Set(keys);
+  }
+
+  $('ops').innerHTML = s.ops.length ? s.ops.map((o) => `<tr><td class="op">${esc(o.op)}</td><td class="n">${o.count}</td>
+    <td class="n ${o.failed ? 'fail' : ''}">${o.failed}</td><td class="n">${fmtMs(o.avgMs)}</td><td class="n">${fmtMs(o.p95Ms)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No operations yet.</td></tr>';
+
+  drawChart(s.perMinute);
+  last = s;
+}
+
+function drawChart(rows) {
+  const svg = $('chart');
+  const W = svg.clientWidth || 800, H = 200, L = 34, R = 6, T = 8, B = 22;
+  const max = Math.max(4, ...rows.map((r) => r.ok + r.failed));
+  const step = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 2 : 1);
+  const top = Math.ceil(max / step) * step;
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const bw = (W - L - R) / rows.length;
+  let out = '';
+  for (let v = 0; v <= top; v += step) out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  rows.forEach((r, i) => {
+    const x = L + i * bw + 1, w = Math.max(1, bw - 2);
+    const hOk = y(0) - y(r.ok), hF = y(0) - y(r.failed);
+    if (r.ok) out += `<rect x="${x}" y="${y(r.ok)}" width="${w}" height="${Math.max(1, hOk)}" rx="2" fill="var(--series-1)"/>`;
+    if (r.failed) out += `<rect x="${x}" y="${y(r.ok + r.failed)}" width="${w}" height="${Math.max(1, hF - 2)}" rx="2" fill="var(--critical)"/>`;
+    if (i % 5 === 4 || i === rows.length - 1) out += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${i === rows.length - 1 ? 'now' : new Date(r.minute).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</text>`;
+    out += `<rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = out;
+  svg.onmousemove = (ev) => {
+    const i = ev.target.dataset?.i;
+    const tip = $('tip');
+    if (i === undefined) return (tip.style.display = 'none');
+    const r = rows[i];
+    tip.innerHTML = `<b>${new Date(r.minute).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><br>${r.ok + r.failed} requests · ${r.failed} failed`;
+    tip.style.display = 'block';
+    tip.style.left = ev.clientX + 12 + 'px';
+    tip.style.top = ev.clientY + 12 + 'px';
+  };
+  svg.onmouseleave = () => ($('tip').style.display = 'none');
+}
+
+function connect() {
+  const es = new EventSource('/stream');
+  es.onopen = () => { $('live').classList.add('on'); $('liveText').textContent = 'live'; };
+  es.onmessage = (m) => {
+    const s = JSON.parse(m.data);
+    render(s);
+    $('liveText').textContent = `live · updated ${time(s.now)}`;
+  };
+  es.onerror = () => { $('live').classList.remove('on'); $('liveText').textContent = 'reconnecting…'; };
+}
+connect();
+window.addEventListener('resize', () => last && drawChart(last.perMinute));
+</script>
+</body>
+</html>

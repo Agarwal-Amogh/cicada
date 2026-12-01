@@ -5,6 +5,7 @@ import { isCorrected } from './corrections';
 import { getTaggers } from './registry';
 import { rulesTagger } from './rules';
 import type { Tagger, TaggerResult } from './types';
+import { record, track } from '@/observability/telemetry';
 import { validateFields } from './validate';
 
 const TIMEOUT_MS = 20_000;
@@ -15,12 +16,17 @@ export async function runOne(tagger: Tagger, text: string, knownPeople: string[]
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), timeoutMs);
   });
+  const t0 = Date.now();
+  let fields: TaggerResult['fields'] = null;
   try {
     const raw = await Promise.race([tagger.tag(text, knownPeople), timeout]);
-    return { name: tagger.name, fields: raw === null ? null : validateFields(raw, text) };
+    fields = raw === null ? null : validateFields(raw, text);
+    return { name: tagger.name, fields };
   } catch {
     return { name: tagger.name, fields: null };
   } finally {
+    // A timeout, a crash or an unusable answer counts as a failed request.
+    record(`tagger.${tagger.name}`, fields !== null, Date.now() - t0);
     clearTimeout(timer);
   }
 }
@@ -64,12 +70,16 @@ const hasModel = (taggers: Tagger[]) => taggers.some((t) => t.name !== rulesTagg
  * Tags one saved entry. Rules tags are saved straight away; if the model is ready and answers in time,
  * the combined tags replace them. A slow, stuck or missing model never leaves an entry untagged.
  */
-export async function tagAndSave(
+export function tagAndSave(
   store: JournalStore,
   entry: Entry,
   load: LoadTaggers = getTaggers,
   loadTimeoutMs = LOAD_TIMEOUT_MS,
 ): Promise<void> {
+  return track('tagger.tagAndSave', () => tagAndSaveNow(store, entry, load, loadTimeoutMs));
+}
+
+async function tagAndSaveNow(store: JournalStore, entry: Entry, load: LoadTaggers, loadTimeoutMs: number): Promise<void> {
   const known = knownPeopleFrom(await store.listEntries());
   const rules = await tagEntry(entry, [rulesTagger], known);
   if (!(await isCorrected(store, entry.id))) await store.saveTags(entry.id, rules);

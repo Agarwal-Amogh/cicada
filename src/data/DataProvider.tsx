@@ -13,6 +13,7 @@ import { deleteAllJournalExports } from './export';
 import { deleteAllPhotos } from './photos';
 import { eraseAllData, openSqliteStore } from './sqliteStore';
 import { type JournalStore, syncSignals } from './store';
+import { instrument, track } from '@/observability/telemetry';
 
 /** What Cicada is showing: the sample month, or the user's own journal and phone data. */
 export type DataMode = 'sample' | 'mine';
@@ -76,7 +77,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         try {
           deleteAllJournalExports();
         } catch {}
-        const s = await openSqliteStore();
+        // Every store call is timed for the observability dashboard (names and timings only).
+        const s = instrument(await track('store.open', openSqliteStore), 'store');
         // Entries in Recently Deleted for over 30 days go for good.
         await s.purgeDeletedBefore(purgeCutoff(Date.now()));
         const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';

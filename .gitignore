@@ -51,3 +51,6 @@ example
 
 # On-device model files (pushed to the phone with adb, never committed)
 *.gguf
+
+# Observability dashboard event log (operation names and timings from test runs)
+observability/data/
