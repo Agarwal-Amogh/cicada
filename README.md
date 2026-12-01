@@ -87,7 +87,7 @@ Honest about what runs today:
 | Weekly letter and flashcards | ✅ Built |
 | Sample month (35 days, clearly marked) so the demo shows real patterns | ✅ Built |
 | Health Connect and screen-time readers, "Your data" screen, sample/own-journal switch | ✅ Built; being checked on a real phone |
-| On-device tagger: Gemma 3 1B via `llama.rn` + English/Hinglish rules, 32 emotions, other people's feelings kept apart | ✅ Built, on a real phone at 1.8 s per entry. Held-out test: mood 92% within one point, people F1 96%, triggers 73%, emotions 42% (`eval/RESULTS.md`) |
+| On-device tagger: Gemma 3 1B via `llama.rn` + English/Hinglish rules, 32 emotions, other people's feelings kept apart | ✅ Built, on a real phone at 1.8 s per entry. Held-out test: mood 92% within one point, people F1 95%, triggers 73%, emotions 42% (`eval/RESULTS.md`) |
 | Privacy hardening: no screenshots or app-switcher previews; release build has no INTERNET permission | ✅ Built |
 | Habit tracker: today's habits on the Journal, a monthly grid, habits as pattern signals | ✅ Built |
 | "Not true for me" teaching the finder | Saved, not used yet |
