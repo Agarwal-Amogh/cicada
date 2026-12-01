@@ -22,6 +22,7 @@ For Amogh and Shashwat (and the Claude sessions each of us works with). Read thi
 | Habit tracker (pick daily habits, tick them, a monthly grid; habits become pattern signals) | Amogh | `src/habits/` or `src/components/habits/` (new), a habits table |
 | Checking real phone data (Health Connect + screen time) on a phone | Amogh | `src/data/phone/`, `src/app/sources.tsx` |
 | UI redesign (vault Decisions 0013, 0014): cream and Deep Ocean, home cards, calendar, reader and writing docks, You, patterns page | Amogh | `src/app/` screens, `src/components/`, `src/theme/`, `src/voice/`, `src/data/photos.ts` |
+| Brand: logo, app icon, splash, tagline, Fraunces titles (vault Decision 0015) | Amogh | `docs/brand/`, `assets/images/`, `app.json` (icon and splash only), `src/theme/tokens.ts` |
 
 This is the suggested split. Change this table in a pull request when plans change.
 
@@ -50,6 +51,10 @@ npm run lint
 ```
 
 And look at the change on a real phone, in dark mode at least.
+
+## Brand
+
+The name, logo, tagline (**A journal that notices.**) and fonts are final. Everything is in [`docs/brand/BRAND.md`](docs/brand/BRAND.md), with ready icon files in `docs/brand/assets/`. Follow it for anything that shows the name or the mark. The logo is navy and cream only: the mood green never goes in it.
 
 ## Design rules (please keep these)
 
