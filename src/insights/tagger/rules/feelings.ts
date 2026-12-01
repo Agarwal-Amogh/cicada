@@ -15,7 +15,8 @@ const SUBJECT_WINDOW = 4;
 // Negators before a match (English and Hinglish), and after it (Hinglish puts
 // "nahi" after the word: "khush nahi hoon").
 const NEG_BEFORE = new Set(['not', 'never', 'no', 'dont', 'didnt', 'isnt', 'wasnt', 'without', 'nahi', 'na', 'mat']);
-const NEG_AFTER = new Set(['nahi', 'na']);
+// Only "nahi" after a word negates it; a trailing "na" is a question tag ("khush hoon na?").
+const NEG_AFTER = new Set(['nahi']);
 const INTENSIFIERS = new Set(['very', 'so', 'really', 'too', 'extremely', 'super', 'bahut', 'itna', 'itni', 'ekdum', 'kaafi', 'bilkul']);
 const MAX = 5;
 
@@ -66,8 +67,16 @@ function analyse(text: string, others: string[]) {
     }
     return third >= 0 && third > first;
   };
+  // "pata nahi kyun" / "na jaane kyun" mean "don't know why", not "not".
+  const idiom = (i: number) => ['kyun', 'kyu', 'jaane'].includes(tokens[i + 1]) || tokens[i - 1] === 'pata';
+  const negatorBefore = (start: number) => {
+    for (let i = start - 1; i >= 0 && i >= start - 3 && tokens[i] !== BOUNDARY; i--) {
+      if (NEG_BEFORE.has(tokens[i]) && !idiom(i)) return true;
+    }
+    return false;
+  };
   const negated = (start: number, end: number) =>
-    before(tokens, start, 3).some((t) => NEG_BEFORE.has(t)) || after(tokens, end, 2).some((t) => NEG_AFTER.has(t));
+    negatorBefore(start) || after(tokens, end, 2).some((t) => NEG_AFTER.has(t));
   const intense = (start: number) => before(tokens, start, 2).some((t) => INTENSIFIERS.has(t));
   const words = (start: number, end: number) => tokens.slice(start, end).join(' ');
 

@@ -28,6 +28,22 @@ describe('feelings', () => {
     expect(feelings('tension nahi hai, sab theek').emotions).not.toContain('anxious');
   });
 
+  it('does not treat "pata nahi kyun" / "na jaane kyun" ("don\'t know why") as negating the feeling', () => {
+    const a = feelings('pata nahi kyun sad hoon');
+    expect(a.emotions).toEqual(['sad']);
+    expect(a.mood).toBeLessThan(0);
+    const b = feelings('na jaane kyun sad hoon');
+    expect(b.emotions).toEqual(['sad']);
+    expect(b.mood).toBeLessThan(0);
+  });
+
+  it('does not treat the question tag "na" as negation ("khush hoon na")', () => {
+    const a = feelings('bahut khush hoon na');
+    expect(a.emotions).toEqual(['happy']);
+    expect(a.mood).toBeGreaterThan(0);
+    expect(feelings('tension hai na').emotions).toEqual(['anxious']);
+  });
+
   it("leaves out other people's feelings (they are not the writer's)", () => {
     expect(feelings('Arjun was angry at me', ['arjun']).emotions).toEqual([]);
     expect(feelings('She was so happy for me, I felt proud').emotions).toEqual(['proud']);
