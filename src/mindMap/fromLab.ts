@@ -282,11 +282,12 @@ export function versionsOf(v: LabVersion[]): { versions: Version[]; moved: Moved
 }
 
 function fit(lab: SelfLab): Fit {
-  const states = lab.model.evaluation.map((e) => STATE_LABEL[e.target].toLowerCase());
+  const name = (s: StateVar) => (s === 'recovery' ? 'rest' : STATE_WORD[s]);
+  const states = lab.model.evaluation.map((e) => name(e.target));
   return {
     equation: 'today = c + A·yesterday + B·inputs',
     about: `${states.length} states (${states.join(', ')}) and six inputs (sleep, workload, exercise, people, late phone use, rest). Ranges come from refitting on resampled days. Each day was predicted only from the days before it.`,
-    tests: lab.model.evaluation.map((e) => ({ state: STATE_LABEL[e.target], model: e.maeModel, average: e.maeMean, yesterday: e.maePersistence, days: e.n })),
+    tests: lab.model.evaluation.map((e) => ({ state: cap(name(e.target)), model: e.maeModel, average: e.maeMean, yesterday: e.maePersistence, days: e.n })),
     cannot: 'It describes what your journal reports, not what your brain does. Links are associations: one thing going with another is not proof that it causes it.',
   };
 }
@@ -407,7 +408,7 @@ export function daysFrom(lab: SelfLab, query: string): DaysAnswer {
     understood,
     matches: r.matches.length,
     unclear: r.unknown,
-    shared: r.common.slice(0, 4).map((c) => ({ label: cap(c.label), these: c.inMatches, of: c.matches, usually: c.days ? round(c.overall / c.days) : 0 })),
+    shared: r.common.slice(0, 4).map((c) => ({ label: cap(plain(c.label).replace(/\+ sleep$/, ' or more of sleep').replace(/^under (.+) sleep$/, 'under $1 of sleep')), these: c.inMatches, of: c.matches, usually: c.days ? round(c.overall / c.days) : 0 })),
     days: [...r.matches]
       .sort((a, b) => b.score - a.score || (a.day < b.day ? 1 : -1))
       .slice(0, 6)

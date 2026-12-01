@@ -100,6 +100,7 @@ describe('the three questions', () => {
     expect(a.understood).toEqual(['calm · low stress', 'energetic · high energy']);
     expect(a.matches).toBeGreaterThan(0);
     expect(a.days[0].lines.length).toBeGreaterThan(0);
+    for (const s of a.shared) expect(s.label).not.toMatch(DECIMAL);
     expect(daysFrom(lab, 'focused but not exhausted').understood).toEqual(['focused · high focus', 'not exhausted · not low energy']);
   });
 

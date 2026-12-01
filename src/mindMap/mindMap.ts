@@ -70,9 +70,9 @@ export function useMindMap(): MindMap | null {
   return map;
 }
 
-/** The questions can be asked while the first fit is still running; wait up to 10 s for it. */
+/** The questions can be asked while the first fit is still running; wait up to 30 s for it. */
 async function waitForLab(): Promise<SelfLab | null> {
-  for (let i = 0; i < 100 && !lab; i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 300 && !lab; i++) await new Promise((r) => setTimeout(r, 100));
   return lab;
 }
 

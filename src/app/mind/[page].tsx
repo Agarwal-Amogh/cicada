@@ -8,6 +8,7 @@ import { SystemPage } from '@/components/mindmap/SystemPage';
 import { TomorrowPage } from '@/components/mindmap/TomorrowPage';
 import { MorphScreen } from '@/components/morph/MorphScreen';
 import { SlideScreen } from '@/components/morph/SlideScreen';
+import { useMindMap } from '@/mindMap/mindMap';
 import type { SystemId } from '@/mindMap/types';
 import { useColors } from '@/theme/tokens';
 
@@ -17,6 +18,8 @@ const SYSTEMS: SystemId[] = ['emotion', 'cognition', 'rhythm'];
 // shrinks back (Motion: `morph`); opened from a list row it slides in from the right.
 export default function MindScreen() {
   const colors = useColors();
+  // Starts (or reuses) the model fit, so a page opened straight from a link can answer too.
+  useMindMap();
   const { page, sys, via } = useLocalSearchParams<{ page: string; sys?: string; via?: string }>();
   const start = SYSTEMS.includes(sys as SystemId) ? (sys as SystemId) : 'emotion';
   const body = (
