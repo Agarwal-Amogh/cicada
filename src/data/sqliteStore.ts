@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 
-import type { DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
+import type { Correction, DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
 
 import type { JournalStore } from './store';
 
@@ -68,6 +68,17 @@ const MIGRATIONS = [
     habit_id TEXT NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
     day TEXT NOT NULL,
     PRIMARY KEY (habit_id, day)
+  );
+  `,
+  // 3: the user's tag corrections, for the tagger's correction memory.
+  `
+  CREATE TABLE corrections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    before TEXT NOT NULL,
+    after TEXT NOT NULL,
+    evidence TEXT NOT NULL
   );
   `,
 ];
@@ -196,6 +207,26 @@ class SqliteStore implements JournalStore {
     );
   }
 
+  async logCorrection(c: Correction) {
+    await this.db.runAsync(
+      'INSERT INTO corrections (entry_id, created_at, before, after, evidence) VALUES (?, ?, ?, ?, ?)',
+      c.entryId, c.createdAt, JSON.stringify(c.before), JSON.stringify(c.after), JSON.stringify(c.evidence),
+    );
+  }
+
+  async listCorrections(): Promise<Correction[]> {
+    const rows = await this.db.getAllAsync<{ entry_id: string; created_at: number; before: string; after: string; evidence: string }>(
+      'SELECT entry_id, created_at, before, after, evidence FROM corrections ORDER BY id',
+    );
+    return rows.map((r) => ({
+      entryId: r.entry_id,
+      createdAt: r.created_at,
+      before: JSON.parse(r.before),
+      after: JSON.parse(r.after),
+      evidence: JSON.parse(r.evidence),
+    }));
+  }
+
   async upsertDays(days: DaySignals[]) {
     for (const d of days) {
       await this.db.runAsync(
@@ -273,7 +304,7 @@ class SqliteStore implements JournalStore {
 
   async clearAll() {
     await this.db.execAsync(
-      'DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
+      'DELETE FROM corrections; DELETE FROM habit_checks; DELETE FROM habits; DELETE FROM tags; DELETE FROM entries; DELETE FROM days; DELETE FROM patterns; DELETE FROM meta;',
     );
   }
 

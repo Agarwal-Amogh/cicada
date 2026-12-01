@@ -68,3 +68,16 @@ export type Habit = {
 
 /** One tick: the habit was done on that day. */
 export type HabitCheck = { habitId: string; day: DayKey };
+
+/**
+ * A user's correction to an entry's tags: what the tags were, what the user
+ * saved, and which words caused the old emotions and triggers. The tagger's
+ * correction memory learns from these.
+ */
+export type Correction = {
+  entryId: string;
+  createdAt: number;
+  before: Tags;
+  after: Tags;
+  evidence: { tag: string; words: string }[];
+};

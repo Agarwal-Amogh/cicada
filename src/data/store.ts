@@ -1,4 +1,4 @@
-import type { DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
+import type { Correction, DayKey, DaySignals, Entry, EntryWithTags, Habit, HabitCheck, Tags } from '@/domain/types';
 
 /**
  * Everything Cicada keeps, behind one interface. The app uses the SQLite
@@ -9,6 +9,10 @@ export interface JournalStore {
   listEntries(): Promise<EntryWithTags[]>;
   addEntry(entry: Entry): Promise<void>;
   saveTags(entryId: string, tags: Tags): Promise<void>;
+  /** Records one tag correction (before, after, and the words behind the old tags). */
+  logCorrection(correction: Correction): Promise<void>;
+  /** Every correction, oldest first. */
+  listCorrections(): Promise<Correction[]>;
   upsertDays(days: DaySignals[]): Promise<void>;
   /** Days from `from` to `to`, both included, oldest first. */
   listDays(from: DayKey, to: DayKey): Promise<DaySignals[]>;
