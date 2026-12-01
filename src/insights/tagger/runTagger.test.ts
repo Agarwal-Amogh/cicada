@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Entry, EntryWithTags, Tags } from '@/domain/types';
 import { rulesTagger } from './rules';
-import { backfillTags, knownPeopleFrom, runOne, tagEntry } from './runTagger';
+import { backfillTags, knownPeopleFrom, runOne, tagAndSave, tagEntry } from './runTagger';
 import type { Tagger } from './types';
 
 const entry = (over: Partial<Entry> = {}): Entry => ({
@@ -52,5 +52,41 @@ describe('backfillTags', () => {
     };
     expect(await backfillTags(store as never, [rulesTagger])).toBe(1);
     expect(saved.map(([id]) => id)).toEqual(['a']);
+  });
+});
+
+describe('rules first, model after (review fix)', () => {
+  const fakeStore = () => {
+    const saved: [string, Tags][] = [];
+    const store = {
+      listEntries: async () => [{ ...entry({ id: 'u' }), tags: null }],
+      saveTags: async (id: string, t: Tags) => {
+        saved.push([id, t]);
+      },
+    };
+    return { store, saved };
+  };
+  const neverLoads = () => new Promise<Tagger[]>(() => {});
+  const model: Tagger = { name: 'gemma-3-1b', tag: async () => ({ mood: 2, energy: 2 }) };
+
+  it('saves rules tags even when the model never finishes loading', async () => {
+    const { store, saved } = fakeStore();
+    await tagAndSave(store as never, entry({ id: 'u' }), neverLoads, 50);
+    expect(saved).toHaveLength(1);
+    expect(saved[0][1]).toMatchObject({ emotions: ['calm'], people: ['Meera'], tagger: 'rules' });
+  });
+
+  it('saves rules tags first, then the combined tags when the model answers', async () => {
+    const { store, saved } = fakeStore();
+    await tagAndSave(store as never, entry({ id: 'u' }), async () => [rulesTagger, model], 50);
+    expect(saved).toHaveLength(2);
+    expect(saved[0][1].tagger).toBe('rules');
+    expect(saved[1][1]).toMatchObject({ mood: 2, energy: 2, emotions: ['calm'], tagger: 'gemma-3-1b+rules' });
+  });
+
+  it('backfills with rules even when the model never finishes loading', async () => {
+    const { store, saved } = fakeStore();
+    expect(await backfillTags(store as never, neverLoads, 50)).toBe(1);
+    expect(saved.map(([id, t]) => [id, t.tagger])).toEqual([['u', 'rules']]);
   });
 });
