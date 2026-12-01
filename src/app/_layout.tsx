@@ -56,6 +56,8 @@ export default function RootLayout() {
             <Stack.Screen name="deleted" />
             <Stack.Screen name="calendar" />
             <Stack.Screen name="patterns" />
+            <Stack.Screen name="inner" />
+            <Stack.Screen name="compose" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
         </DataProvider>
       </ThemeProvider>

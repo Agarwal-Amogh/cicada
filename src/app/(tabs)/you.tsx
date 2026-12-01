@@ -254,6 +254,20 @@ export default function YouScreen() {
           )
         )}
 
+        {entries && entries.length > 0 && (
+          <PressableScale
+            onPress={() => router.push('/inner' as Href)}
+            accessibilityRole="button"
+            accessibilityHint="Opens your inner world: mind map, people, loops, energy and more"
+            style={[styles.card, { backgroundColor: colors.accentTint }]}>
+            <Text style={[type.label, { color: colors.accent }]}>YOUR INNER WORLD</Text>
+            <Text style={[type.entry, { color: colors.text }]}>
+              Your mind map, the people in your entries, loops, energy, and how you have changed.
+            </Text>
+            <Text style={[type.callout, { color: colors.accent, fontFamily: fonts.semibold }]}>Explore ›</Text>
+          </PressableScale>
+        )}
+
         {habits && (
           <View style={[styles.card, { backgroundColor: colors.surface }]}>
             <PressableScale onPress={() => router.push('/habits')} accessibilityRole="button" accessibilityHint="Opens your habits" style={styles.head}>
