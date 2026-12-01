@@ -1,6 +1,7 @@
 // Shared by the "inner world" views: each written day as a set of things that
 // came up (people, emotions, triggers, habits done), with that day's mood and
 // energy and which entries mentioned each thing (the receipts).
+import { isJournal } from '@/domain/entryKinds';
 import type { DayKey, EntryWithTags } from '@/domain/types';
 
 import type { HabitInput } from '../dailyRows';
@@ -28,7 +29,7 @@ export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0)
 export function writtenDays(entries: EntryWithTags[], from: DayKey, to: DayKey, habits?: HabitInput): Day[] {
   const byDay = new Map<DayKey, EntryWithTags[]>();
   for (const e of entries) {
-    if (e.day < from || e.day > to) continue;
+    if (e.day < from || e.day > to || !isJournal(e)) continue; // dreams and letters are not the writer's days
     byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
   }
   const doneOn = new Map<DayKey, string[]>();
