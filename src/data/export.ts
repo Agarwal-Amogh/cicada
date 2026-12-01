@@ -1,7 +1,7 @@
 // "Export my journal": a readable Markdown copy the user chooses to share.
 // The copy is NOT encrypted (that's the point of an export), so it is written
 // to the app's private cache only for the share sheet, and deleted afterwards.
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 import { dayKey } from '@/domain/dates';
 import type { EntryWithTags } from '@/domain/types';
@@ -52,6 +52,24 @@ export async function writeJournalExport(store: Pick<JournalStore, 'listEntries'
   const file = new File(Paths.cache, `cicada-journal-${dayKey(now)}.md`);
   file.write(journalMarkdown(await store.listEntries(), now));
   return file.uri;
+}
+
+const EXPORT_NAME = /^cicada-journal-.*\.md$/;
+
+/**
+ * Deletes every export left in the cache: one interrupted mid-share (crash, cancelled share sheet)
+ * would otherwise stay there in plain text. Called on every app start and by "erase everything".
+ * Returns how many were removed.
+ */
+export function deleteAllJournalExports(): number {
+  let removed = 0;
+  for (const item of new Directory(Paths.cache).list()) {
+    if (item instanceof File && EXPORT_NAME.test(item.name)) {
+      item.delete();
+      removed++;
+    }
+  }
+  return removed;
 }
 
 /** Deletes an export once it has been shared, so no plain-text copy stays behind. */

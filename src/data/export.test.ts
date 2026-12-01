@@ -6,10 +6,12 @@ import type { EntryWithTags } from '@/domain/types';
 const mockFiles = new Map<string, string>();
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
-  File: class {
+  File: class MockFile {
     uri: string;
+    name: string;
     constructor(dir: string, name: string) {
       this.uri = `file:///${dir}/${name}`;
+      this.name = name;
     }
     get exists() {
       return mockFiles.has(this.uri);
@@ -21,10 +23,28 @@ jest.mock('expo-file-system', () => ({
       mockFiles.delete(this.uri);
     }
   },
+  Directory: class {
+    list() {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { File } = require('expo-file-system');
+      return [...mockFiles.keys()].map((uri) => new File('cache', uri.split('/').pop()));
+    }
+  },
 }));
 
 // eslint-disable-next-line import/first
-import { deleteJournalExport, journalMarkdown, writeJournalExport } from './export';
+import { deleteAllJournalExports, deleteJournalExport, journalMarkdown, writeJournalExport } from './export';
+
+describe('deleteAllJournalExports', () => {
+  it('removes every leftover export (e.g. after a crash mid-share) and nothing else', () => {
+    mockFiles.clear();
+    mockFiles.set('file:///cache/cicada-journal-2026-11-30.md', 'old');
+    mockFiles.set('file:///cache/cicada-journal-2026-12-01.md', 'new');
+    mockFiles.set('file:///cache/other-app-cache.bin', 'keep');
+    expect(deleteAllJournalExports()).toBe(2);
+    expect([...mockFiles.keys()]).toEqual(['file:///cache/other-app-cache.bin']);
+  });
+});
 
 const entry = (over: Partial<EntryWithTags>): EntryWithTags => ({
   id: 'e',

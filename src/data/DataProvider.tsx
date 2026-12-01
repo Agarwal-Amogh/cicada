@@ -7,6 +7,7 @@ import { backfillTags } from '@/insights/tagger/runTagger';
 
 import { phoneSignalSource } from './phone/phoneSource';
 import { seedHabitsIfMissing, seedIfEmpty } from './seed/seedStore';
+import { deleteAllJournalExports } from './export';
 import { eraseAllData, openSqliteStore } from './sqliteStore';
 import { type JournalStore, syncSignals } from './store';
 
@@ -62,6 +63,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let live = true;
     (async () => {
       try {
+        // A plain-text export left behind by an interrupted share never outlives the next start.
+        try {
+          deleteAllJournalExports();
+        } catch {}
         const s = await openSqliteStore();
         const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';
         if (m === 'sample') {
@@ -107,6 +112,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const eraseEverything = useCallback(async () => {
     setStore(null);
+    deleteAllJournalExports();
     await eraseAllData();
     const fresh = await openSqliteStore();
     // Own journal, so the sample month isn't added back into the fresh database.
