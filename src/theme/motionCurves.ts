@@ -103,6 +103,24 @@ export const countUp = { duration: 700, easing: curves.out };
 // Dots filling one by one: the gap between each.
 export const fillStagger = 70;
 
+// A dot filling in: it grows from small into place, one after another.
+export const fillIn = (index: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.4 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: curves.out },
+  })
+    .duration(380)
+    .delay(120 + index * fillStagger);
+
+// A bar segment growing from the left.
+export const growIn = (index: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scaleX: 0.2 }] },
+    100: { opacity: 1, transform: [{ scaleX: 1 }], easing: curves.out },
+  })
+    .duration(600)
+    .delay(200 + index * 60);
+
 // The bar swapping what it holds (tabs ↔ reader ↔ write dock): the old
 // contents fade and dip, the new ones come up, out quicker than in.
 export const dockSwap = {

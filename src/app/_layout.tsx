@@ -55,6 +55,7 @@ export default function RootLayout() {
             <Stack.Screen name="entry/[id]" />
             <Stack.Screen name="deleted" />
             <Stack.Screen name="calendar" />
+            <Stack.Screen name="patterns" />
           </Stack>
         </DataProvider>
       </ThemeProvider>
