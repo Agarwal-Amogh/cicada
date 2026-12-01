@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/PressableScale';
 import { PatternFlashcard } from '@/components/report/PatternFlashcard';
-import { useData, useDays, useEntries } from '@/data/DataProvider';
+import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey, shortDate } from '@/domain/dates';
 import { chartSpec } from '@/insights/chartData';
 import { dailyRows } from '@/insights/dailyRows';
@@ -40,12 +40,16 @@ export default function ReportScreen() {
   const week = lastFullWeek(today);
   const windowFrom = addDays(week.to, -(PATTERN_WINDOW_DAYS - 1));
   const days = useDays(windowFrom, today);
+  const habits = useHabits(addDays(today, -60), today);
 
   const letter = useMemo(
-    () => (entries && days ? weeklyLetter(entries, days, today) : null),
-    [entries, days, today],
+    () => (entries && days && habits ? weeklyLetter(entries, days, today, habits) : null),
+    [entries, days, habits, today],
   );
-  const rows = useMemo(() => (entries && days ? dailyRows(entries, days) : []), [entries, days]);
+  const rows = useMemo(
+    () => (entries && days && habits ? dailyRows(entries, days, habits) : []),
+    [entries, days, habits],
+  );
 
   const [cardsOpen, setCardsOpen] = useState(false);
   const [page, setPage] = useState(0);

@@ -1,5 +1,5 @@
 import { addDays, startOfDay } from '@/domain/dates';
-import type { DayKey, DaySignals, Entry, Tags } from '@/domain/types';
+import type { DayKey, DaySignals, Entry, Habit, HabitCheck, Tags } from '@/domain/types';
 
 import type { SignalSource } from '../store';
 import { plan } from './plan';
@@ -7,7 +7,21 @@ import { plan } from './plan';
 export type SeedMonth = {
   entries: { entry: Entry; tags: Tags }[];
   days: DaySignals[];
+  habits: Habit[];
+  checks: HabitCheck[];
 };
+
+// The sample month's habits (vault Decision 0011). Each tells a different story:
+//  - Coffee after 4 PM comes the day before every short night (a habit -> sleep pattern).
+//  - Gym lands on most run days and one other good day (a habit -> mood pattern).
+//  - Meditate is scattered across good and bad days, so it shows no pattern: proof
+//    that Cicada stays quiet when there's nothing real to say.
+const SEED_HABITS = [
+  { id: 'seed-habit-coffee', name: 'Coffee after 4 PM' },
+  { id: 'seed-habit-gym', name: 'Gym' },
+  { id: 'seed-habit-meditate', name: 'Meditate' },
+];
+const MEDITATE_DAYS = [4, 7, 11, 13, 22, 28];
 
 // A small seeded random generator, so the same day always gives the same month.
 function mulberry32(seed: number) {
@@ -103,7 +117,19 @@ export function buildSeedMonth(today: DayKey): SeedMonth {
     });
   });
 
-  return { entries, days };
+  const habits: Habit[] = SEED_HABITS.map((h, i) => ({ ...h, createdDay: first, sort: i }));
+  const checks: HabitCheck[] = [];
+  const runDays = plan.map((p, i) => (p.flags.includes('R') ? i : -1)).filter((i) => i >= 0);
+  const gymDays = new Set([...runDays.slice(0, 5), 13]);
+  plan.forEach((_, i) => {
+    const day = addDays(first, i);
+    if (day >= today) return; // nothing ticked yet today
+    if (plan[i + 1]?.flags.includes('S')) checks.push({ habitId: 'seed-habit-coffee', day });
+    if (gymDays.has(i)) checks.push({ habitId: 'seed-habit-gym', day });
+    if (MEDITATE_DAYS.includes(i)) checks.push({ habitId: 'seed-habit-meditate', day });
+  });
+
+  return { entries, days, habits, checks };
 }
 
 /** The sample month as a signal source, the same shape real sources will have. */

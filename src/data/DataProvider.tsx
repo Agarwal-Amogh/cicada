@@ -2,9 +2,10 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 
 import { addDays, dayKey } from '@/domain/dates';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
+import type { HabitInput } from '@/insights/dailyRows';
 
 import { phoneSignalSource } from './phone/phoneSource';
-import { seedIfEmpty } from './seed/seedStore';
+import { seedHabitsIfMissing, seedIfEmpty } from './seed/seedStore';
 import { openSqliteStore } from './sqliteStore';
 import { type JournalStore, syncSignals } from './store';
 
@@ -56,7 +57,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       try {
         const s = await openSqliteStore();
         const m: DataMode = (await s.getMeta(MODE)) === 'mine' ? 'mine' : 'sample';
-        if (m === 'sample') await seedIfEmpty(s, dayKey(new Date()));
+        if (m === 'sample') {
+          await seedIfEmpty(s, dayKey(new Date()));
+          await seedHabitsIfMissing(s);
+        }
         if (!live) return;
         setMode(m);
         setStore(s);
@@ -131,4 +135,21 @@ export function useDays(from: DayKey, to: DayKey): DaySignals[] | null {
     };
   }, [store, version, from, to]);
   return days;
+}
+
+/** Habits and their ticks between two days. Null until loaded. */
+export function useHabits(from: DayKey, to: DayKey): HabitInput | null {
+  const { store, version } = useData();
+  const [data, setData] = useState<HabitInput | null>(null);
+  useEffect(() => {
+    if (!store) return;
+    let live = true;
+    Promise.all([store.listHabits(), store.listHabitChecks(from, to)]).then(
+      ([habits, checks]) => live && setData({ habits, checks }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [store, version, from, to]);
+  return data;
 }

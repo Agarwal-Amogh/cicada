@@ -5,10 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
 import { PressableScale } from '@/components/PressableScale';
+import { HabitGrid } from '@/components/habits/HabitGrid';
 import { MoodGrid } from '@/components/you/MoodGrid';
 import { PatternCard } from '@/components/you/PatternCard';
-import { useData, useDays, useEntries } from '@/data/DataProvider';
-import { addDays, dayKey, shortDate } from '@/domain/dates';
+import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
+import { addDays, dayKey, monthTitle, shortDate } from '@/domain/dates';
+import { habitMonth } from '@/habits/habitMonth';
+import { monthStart } from '@/insights/moodGrid';
 import { chartSpec } from '@/insights/chartData';
 import { dailyRows } from '@/insights/dailyRows';
 import { findPatterns } from '@/insights/patterns';
@@ -30,14 +33,19 @@ export default function YouScreen() {
   const today = useMemo(() => dayKey(new Date()), []);
   const from = addDays(today, -(PATTERN_WINDOW_DAYS - 1));
   const days = useDays(from, today);
+  const habits = useHabits(addDays(today, -60), today);
 
   const { patterns, rows } = useMemo(() => {
-    if (!entries || !days) return { patterns: [], rows: [] };
-    return { patterns: findPatterns(entries, days, from, today), rows: dailyRows(entries, days) };
-  }, [entries, days, from, today]);
+    if (!entries || !days || !habits) return { patterns: [], rows: [] };
+    return { patterns: findPatterns(entries, days, from, today, habits), rows: dailyRows(entries, days, habits) };
+  }, [entries, days, habits, from, today]);
   const letter = useMemo(
-    () => (entries && days ? weeklyLetter(entries, days, today) : null),
-    [entries, days, today],
+    () => (entries && days && habits ? weeklyLetter(entries, days, today, habits) : null),
+    [entries, days, habits, today],
+  );
+  const habitRows = useMemo(
+    () => (habits ? habitMonth(monthStart(today), habits.habits, habits.checks, today) : []),
+    [habits, today],
   );
   const week = lastFullWeek(today);
   const daysWritten = useMemo(
@@ -96,6 +104,26 @@ export default function YouScreen() {
 
         {entries && <MoodGrid entries={entries} today={today} />}
 
+        {habits && (
+          <PressableScale
+            onPress={() => router.push('/habits')}
+            accessibilityRole="button"
+            accessibilityHint="Opens your habits"
+            style={[styles.habits, { backgroundColor: colors.surface }]}>
+            <View style={styles.habitsHead}>
+              <Text style={[type.headline, { color: colors.text, flex: 1 }]}>Habits · {monthTitle(today)}</Text>
+              <Text style={[type.caption, { color: colors.textSecondary }]}>{habits.habits.length ? 'Edit ›' : 'Add ›'}</Text>
+            </View>
+            {habits.habits.length ? (
+              <HabitGrid rows={habitRows} />
+            ) : (
+              <Text style={[type.entrySmall, { color: colors.textSecondary }]}>
+                Track a few daily habits, and Cicada will tell you which ones really change your days.
+              </Text>
+            )}
+          </PressableScale>
+        )}
+
         {patterns.length > 0 && (
           <Text style={[type.caption, styles.section, { color: colors.textSecondary }]}>
             PATTERNS FROM THE LAST FOUR WEEKS
@@ -130,5 +158,7 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: space.xs },
   fill: { height: 4, borderRadius: 2 },
   section: { marginTop: space.md, letterSpacing: 0.6 },
+  habits: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  habitsHead: { flexDirection: 'row', alignItems: 'baseline' },
   sources: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, padding: space.lg, marginTop: space.md },
 });

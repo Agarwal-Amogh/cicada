@@ -56,3 +56,15 @@ export type DaySignals = {
   unlocks: number | null;
   source: 'seed' | 'device';
 };
+
+/** A daily habit the user ticks off (vault Decision 0011). */
+export type Habit = {
+  id: string;
+  name: string;
+  /** The day it was added. Days before it count as "not tracked", never as "skipped". */
+  createdDay: DayKey;
+  sort: number;
+};
+
+/** One tick: the habit was done on that day. */
+export type HabitCheck = { habitId: string; day: DayKey };

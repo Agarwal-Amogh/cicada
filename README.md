@@ -88,7 +88,7 @@ Honest about what runs today:
 | Sample month (35 days, clearly marked) so the demo shows real patterns | ✅ Built |
 | Health Connect and screen-time readers, "Your data" screen, sample/own-journal switch | ✅ Built; being checked on a real phone |
 | On-device tagger (small LLM via `llama.rn`) | 🔜 Next. Sample entries come pre-tagged; the one-tap mood already feeds patterns. |
-| Habit tracker (habits become signals for patterns) | 🔜 Next |
+| Habit tracker: today's habits on the Journal, a monthly grid, habits as pattern signals | ✅ Built |
 | "Not true for me" teaching the finder | Saved, not used yet |
 | Timely nudges, app lock, export and delete | Planned |
 
@@ -108,7 +108,7 @@ On first launch Cicada fills itself with a sample month (a made-up student's jou
 
 **Checks**
 ```bash
-npm test             # 54 unit tests: sample data, phone data, pattern finder, letter, grid, charts
+npm test             # 65 unit tests: sample data, phone data, habits, pattern finder, letter, grid, charts
 npm run typecheck
 npm run lint
 ```

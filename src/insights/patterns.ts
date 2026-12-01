@@ -1,6 +1,7 @@
+import { addDays } from '@/domain/dates';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 
-import { type DayRow, dailyRows } from './dailyRows';
+import { type DayRow, dailyRows, type HabitInput } from './dailyRows';
 
 // Cicada's pattern finder. Plain statistics over daily rows, no model:
 // the model only tags entries and writes words around what this finds
@@ -12,7 +13,8 @@ import { type DayRow, dailyRows } from './dailyRows';
 
 export type Receipt = {
   day: DayKey;
-  /** The signal's value that day (minutes, steps), if the pattern has one. */
+  /** The signal's value that day (minutes, steps), if the pattern has one.
+   *  For habit-sleep it is the sleep that night, in minutes. */
   value: number | null;
   /** That day's mood, -2..2, if written. */
   mood: number | null;
@@ -20,7 +22,14 @@ export type Receipt = {
   excerpt: string | null;
 };
 
-export type PatternKind = 'short-sleep' | 'late-screen-sleep' | 'active-days' | 'person' | 'trigger';
+export type PatternKind =
+  | 'short-sleep'
+  | 'late-screen-sleep'
+  | 'active-days'
+  | 'person'
+  | 'trigger'
+  | 'habit-mood'
+  | 'habit-sleep';
 
 /** Which daily number a chart should plot against mood. */
 export type ChartSignal = 'sleepMinutes' | 'lateScreenMinutes' | 'steps' | null;
@@ -93,11 +102,21 @@ function moodGap(rows: DayRow[], test: (r: DayRow) => boolean | null) {
 const strengthOf = (gap: number, held: number, of: number) => Math.abs(gap) * (held / of) * Math.sqrt(of);
 
 /** Every solid pattern between `from` and `to` (both included), strongest first. */
-export function findPatterns(entries: EntryWithTags[], days: DaySignals[], from: DayKey, to: DayKey): Pattern[] {
+export function findPatterns(
+  entries: EntryWithTags[],
+  days: DaySignals[],
+  from: DayKey,
+  to: DayKey,
+  habits?: HabitInput,
+): Pattern[] {
+  const inRange = <T extends { day: DayKey }>(xs: T[]) => xs.filter((x) => x.day >= from && x.day <= to);
   const rows = dailyRows(
-    entries.filter((e) => e.day >= from && e.day <= to),
-    days.filter((d) => d.day >= from && d.day <= to),
+    inRange(entries),
+    inRange(days),
+    habits && { habits: habits.habits, checks: inRange(habits.checks) },
   );
+  // The night after a day belongs to the next day's row (sleep is filed under the day you wake).
+  const nextSleep = new Map(rows.map((r) => [addDays(r.day, -1), r.sleepMinutes]));
   const patterns: Pattern[] = [];
   const receiptsFor = (rs: DayRow[], value: (r: DayRow) => number | null): Receipt[] =>
     rs.map((r) => ({ day: r.day, value: value(r), mood: r.mood, excerpt: excerpt(r) }));
@@ -213,5 +232,78 @@ export function findPatterns(entries: EntryWithTags[], days: DaySignals[], from:
     });
   }
 
-  return patterns.filter((p) => p.strength >= MIN_STRENGTH).sort((a, b) => b.strength - a.strength);
+  // 6. Habits (vault Decision 0011): mood on days with and without each habit,
+  // and the sleep that followed. Same rules as everything else.
+  for (const habit of habits?.habits ?? []) {
+    const name = habit.name;
+    const lower = name.charAt(0).toLowerCase() + name.slice(1);
+    const tracked = (r: DayRow) => r.habitsTracked.includes(habit.id);
+    const did = (r: DayRow) => r.habitsDone.includes(habit.id);
+
+    const m = moodGap(rows, (r) => (tracked(r) ? did(r) : null));
+    if (m) {
+      const good = m.direction === 'good';
+      patterns.push({
+        id: `habit-mood-${habit.id}`,
+        kind: 'habit-mood',
+        direction: m.direction,
+        title: good ? `${name} days are better days` : `${name} days are harder`,
+        sentence: good
+          ? `On days you ticked ${name}, your entries were calmer and brighter ${m.held} of ${m.of} times. Days you skipped it were flatter.`
+          : `On days with ${lower}, your entries were rougher ${m.held} of ${m.of} times.`,
+        held: m.held,
+        of: m.of,
+        effect: m.gap,
+        strength: strengthOf(m.gap, m.held, m.of),
+        receipts: receiptsFor(m.split.inside, () => null),
+        chart: null,
+        experiment: good ? `Keep ${lower} going this week, especially on busy days.` : `Try a few days without ${lower}.`,
+      });
+    }
+
+    const withNight = rows.filter((r) => tracked(r) && nextSleep.get(r.day) != null);
+    const yes = withNight.filter(did);
+    const no = withNight.filter((r) => !did(r));
+    if (yes.length >= MIN_DAYS && no.length >= MIN_DAYS) {
+      const after = (r: DayRow) => nextSleep.get(r.day)!;
+      const yesSleep = mean(yes.map(after));
+      const noSleep = mean(no.map(after));
+      const gap = yesSleep - noSleep;
+      const hard = gap <= -60;
+      const heldRows = yes.filter((r) => (hard ? after(r) < SHORT_NIGHT : after(r) >= 7 * 60));
+      if (Math.abs(gap) >= 60 && heldRows.length / yes.length >= MIN_HELD) {
+        patterns.push({
+          id: `habit-sleep-${habit.id}`,
+          kind: 'habit-sleep',
+          direction: hard ? 'hard' : 'good',
+          title: hard ? `${name} and short nights` : `${name} and better sleep`,
+          sentence: `On days with ${lower}, you slept ${hm(yesSleep)} that night, against ${hm(noSleep)} otherwise.`,
+          held: heldRows.length,
+          of: yes.length,
+          effect: gap,
+          strength: strengthOf(gap / 60, heldRows.length, yes.length),
+          receipts: yes.map((r) => ({ day: r.day, value: after(r), mood: r.mood, excerpt: excerpt(r) })),
+          chart: null,
+          experiment: hard
+            ? `Try a week without ${lower} and see what your sleep does.`
+            : `Keep ${lower} in your evenings this week.`,
+        });
+      }
+    }
+  }
+
+  // A habit that rides on exactly the same days as another pattern adds nothing new: keep one.
+  const isHabit = (p: Pattern) => p.kind === 'habit-mood' || p.kind === 'habit-sleep';
+  const receiptDays = (p: Pattern) => new Set(p.receipts.map((r) => r.day));
+  const overlap = (a: Pattern, b: Pattern) => {
+    const A = receiptDays(a);
+    const B = receiptDays(b);
+    const both = [...A].filter((d) => B.has(d)).length;
+    return both / (A.size + B.size - both);
+  };
+  const kept = patterns.filter(
+    (p) => !isHabit(p) || !patterns.some((q) => !isHabit(q) && q.direction === p.direction && overlap(p, q) >= 0.75),
+  );
+
+  return kept.filter((p) => p.strength >= MIN_STRENGTH).sort((a, b) => b.strength - a.strength);
 }

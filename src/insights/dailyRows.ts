@@ -1,4 +1,7 @@
-import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
+import type { DayKey, DaySignals, EntryWithTags, Habit, HabitCheck } from '@/domain/types';
+
+/** The user's habits and their ticks, for the daily rows. */
+export type HabitInput = { habits: Habit[]; checks: HabitCheck[] };
 
 /**
  * One row per day: what the user wrote (from the tags) beside what their
@@ -19,11 +22,17 @@ export type DayRow = {
   screenMinutes: number | null;
   socialMinutes: number | null;
   steps: number | null;
+  /** Habits being tracked that day (added on or before it), by id. */
+  habitsTracked: string[];
+  /** Habits ticked that day, by id. */
+  habitsDone: string[];
 };
 
-export function dailyRows(entries: EntryWithTags[], days: DaySignals[]): DayRow[] {
+export function dailyRows(entries: EntryWithTags[], days: DaySignals[], habits?: HabitInput): DayRow[] {
   const signals = new Map(days.map((d) => [d.day, d]));
-  const allDays = new Set([...days.map((d) => d.day), ...entries.map((e) => e.day)]);
+  const done = new Map<DayKey, string[]>();
+  for (const c of habits?.checks ?? []) done.set(c.day, [...(done.get(c.day) ?? []), c.habitId]);
+  const allDays = new Set([...days.map((d) => d.day), ...entries.map((e) => e.day), ...done.keys()]);
   const rows: DayRow[] = [];
   for (const day of [...allDays].sort()) {
     // An entry's mood comes from its tags, or else from the one-tap mood
@@ -45,6 +54,9 @@ export function dailyRows(entries: EntryWithTags[], days: DaySignals[]): DayRow[
       screenMinutes: s?.screenMinutes ?? null,
       socialMinutes: s?.socialMinutes ?? null,
       steps: s?.steps ?? null,
+      // A habit counts only from the day it was added: earlier days are "not tracked", not "skipped".
+      habitsTracked: (habits?.habits ?? []).filter((h) => h.createdDay <= day).map((h) => h.id),
+      habitsDone: done.get(day) ?? [],
     });
   }
   return rows;

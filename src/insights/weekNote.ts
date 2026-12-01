@@ -1,6 +1,7 @@
 import { addDays } from '@/domain/dates';
 import type { DayKey, DaySignals, EntryWithTags } from '@/domain/types';
 
+import type { HabitInput } from './dailyRows';
 import { findPatterns, type Pattern } from './patterns';
 
 export type WeekNote = {
@@ -21,9 +22,14 @@ export const PATTERN_WINDOW_DAYS = 28;
  * in words about this week. Patterns about feelings win over sleep-only
  * ones, because tying feelings to the body is Cicada's point.
  */
-export function weekNote(entries: EntryWithTags[], days: DaySignals[], today: DayKey): WeekNote | null {
+export function weekNote(
+  entries: EntryWithTags[],
+  days: DaySignals[],
+  today: DayKey,
+  habits?: HabitInput,
+): WeekNote | null {
   const weekFrom = addDays(today, -6);
-  const patterns = findPatterns(entries, days, addDays(today, -(PATTERN_WINDOW_DAYS - 1)), today);
+  const patterns = findPatterns(entries, days, addDays(today, -(PATTERN_WINDOW_DAYS - 1)), today, habits);
   const candidates = patterns
     .map((p) => ({ p, week: p.receipts.filter((r) => r.day >= weekFrom && r.day <= today) }))
     .filter(({ week }) => week.length >= 2)
@@ -56,5 +62,8 @@ function weekSentence(p: Pattern, week: Pattern['receipts']): string {
       return `Your best entries this week mention ${p.title.replace('Time with ', '')}.`;
     case 'trigger':
       return `${p.title.split(' ')[0]} came up ${n} times this week, each time with a tense entry.`;
+    case 'habit-mood':
+    case 'habit-sleep':
+      return p.sentence;
   }
 }
