@@ -18,6 +18,11 @@ const NEG_BEFORE = new Set(['not', 'never', 'no', 'dont', 'didnt', 'isnt', 'wasn
 // Only "nahi" after a word negates it; a trailing "na" is a question tag ("khush hoon na?").
 const NEG_AFTER = new Set(['nahi']);
 const INTENSIFIERS = new Set(['very', 'so', 'really', 'too', 'extremely', 'super', 'bahut', 'itna', 'itni', 'ekdum', 'kaafi', 'bilkul']);
+// A trigger that is over ("exams finally done", "exams khatam", "finished the assignment") or brushed
+// aside ("happy despite the exams") isn't weighing on the writer, so it isn't counted: counting it
+// would mix relieved days into "exams make you tense" and hide the real pattern.
+const SETTLED_BEFORE = new Set(['despite', 'spite', 'finished', 'completed']);
+const SETTLED_AFTER = new Set(['done', 'over', 'finished', 'completed', 'ended', 'khatam', 'khatm']);
 const MAX = 5;
 
 const emotionPhrases = new Map(EMOTIONS.flatMap((e) => e.synonyms.map((s) => [s, e.word] as [string, string])));
@@ -97,8 +102,10 @@ function analyse(text: string, others: string[]) {
   }
 
   const triggers: Evidence[] = [];
+  const settled = (start: number, end: number) =>
+    before(tokens, start, 3).some((t) => SETTLED_BEFORE.has(t)) || after(tokens, end, 3).some((t) => SETTLED_AFTER.has(t));
   for (const m of findPhrases(tokens, triggerPhrases)) {
-    if (negated(m.start, m.end)) continue;
+    if (negated(m.start, m.end) || settled(m.start, m.end)) continue;
     if (!triggers.some((t) => t.tag === m.value) && triggers.length < MAX) triggers.push({ tag: m.value, words: words(m.start, m.end) });
   }
 
