@@ -7,6 +7,7 @@ import { letGo, letGoId } from '@/insights/explore/letGo';
 import { plansSentence } from '@/insights/explore/plansSentence';
 import { fonts, space, type, useColors } from '@/theme/tokens';
 
+import { BloomThread } from './BloomThread';
 import { ChainCard } from './ChainCard';
 import { EnergyBalance } from './EnergyBalance';
 import { ExperimentLab } from './ExperimentLab';
@@ -104,6 +105,13 @@ export function PeopleSection({ w }: { w: InnerWorld }) {
   const v = w.v!;
   return (
     <>
+      {v.bloom ? (
+        <BloomThread data={v.bloom} />
+      ) : (
+        <Card label="PEOPLE IN YOUR STORY">
+          <Learning>When you write about someone, they appear here as a flower, with a thread through the days you wrote about them.</Learning>
+        </Card>
+      )}
       {v.map.nodes.length < 3 ? (
         <Card label="YOUR WORLD">
           <Learning>Once a few people, feelings or situations come up on more than one day, your world takes shape here.</Learning>

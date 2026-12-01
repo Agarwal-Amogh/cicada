@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { useData, useDays, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
+import { bloom } from '@/insights/explore/bloom';
 import { repeatingChains } from '@/insights/explore/chains';
 import { energyMap } from '@/insights/explore/energyMap';
 import { thenAndNow } from '@/insights/explore/evolution';
@@ -56,6 +57,7 @@ export function useInnerWorld() {
     return {
       profile: emotionalProfile(entries, from, today, habits),
       map: mindMap(entries, from, today, habits),
+      bloom: bloom(entries, from, today),
       chains: repeatingChains(entries, from, today),
       people: relationshipTimeline(entries, from, today),
       mixed: mixedFeelings(entries, from, today),
