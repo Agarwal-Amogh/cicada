@@ -32,6 +32,21 @@ async function score(items: GoldItem[], memory?: Awaited<ReturnType<typeof simul
   return scoreItems(items.map((g) => g.expected), predicted);
 }
 
+// Tuning happens here only: corrections from the first 70 dev entries, scored on the other 30 dev entries.
+it('correction memory on the dev split (practice 70 -> check 30)', async () => {
+  const all = dev as GoldItem[];
+  const practice = all.slice(0, 70);
+  const check = all.slice(70);
+  const memory = await simulate(practice);
+  const without = await score(check);
+  const withMemory = await score(check, memory);
+  const rules = memory.keywords.map((r) => `${r.word}->${r.tag} (${r.votes}/${r.of})`).join(', ');
+  process.stdout.write(
+    `\nkeywords learned: ${rules || 'none'}\n${formatScores('dev check 30 · no memory', without)}\n${formatScores('dev check 30 · memory from 70', withMemory)}\n`,
+  );
+  expect(without.n).toBe(30);
+});
+
 it('correction memory on the held-out set (rules side)', async () => {
   const held = test as GoldItem[];
   const without = await score(held);

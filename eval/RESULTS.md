@@ -47,3 +47,16 @@ The review fixes changed one rules score: people F1 is 95% on the held-out set (
 - The rules score the same on the laptop (Jest, `eval/score.test.ts`) and on the phone, so the phone runs
   the same code.
 - Not measured: battery use; writers other than the gold-set author; Devanagari Hindi.
+
+## Correction memory (rules side, 2026-12-01)
+
+Simulated corrections (rules' tags → gold labels) built the memory; `eval/memory.test.ts` runs it.
+
+- Personal keywords (learn "word → feeling" when the user adds the same tag to 3+ entries sharing a word,
+  2/3 of the time) learned **nothing** from 70 practice entries: the gold set is many different situations,
+  not one person repeating their own words. Loosening to 2 votes learned noise (`whole → happy`):
+  emotions F1 58% → 61%, triggers F1 86% → 84% on the 30 check entries. Kept at 3.
+- Held-out (50, run once): identical with no memory, memory from 20, or from 100 corrections
+  (emotions F1 42%, triggers F1 73%).
+- So the gold set cannot show a gain. The feature is meant for one person's repeated vocabulary over weeks;
+  that needs a real journal to measure. The Gemma side (memory as worked examples) is not measured yet.

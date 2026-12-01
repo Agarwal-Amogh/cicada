@@ -2,7 +2,7 @@ import type { JournalStore } from '@/data/store';
 import type { Entry, EntryWithTags, Tags } from '@/domain/types';
 import { combine, FIELD_SOURCE } from './combine';
 import { isCorrected } from './corrections';
-import { buildMemory, carryOver, type TagMemory, usesMemory } from './memory';
+import { buildMemory, remember, type TagMemory, usesMemory } from './memory';
 import { getTaggers } from './registry';
 import { rulesTagger } from './rules';
 import type { Tagger, TaggerResult } from './types';
@@ -50,7 +50,7 @@ export async function tagEntry(
   const results = await Promise.all(taggers.map((t) => runOne(t, text, knownPeople, timeoutMs, memory)));
   const tags = combine(results, FIELD_SOURCE, entry.mood);
   if (!memory || !usesMemory(memory, text)) return tags;
-  const remembered = carryOver(memory, text, tags);
+  const remembered = remember(memory, text, tags);
   return { ...remembered, tagger: [...new Set([...tags.tagger.split('+'), 'memory'])].sort().join('+') };
 }
 

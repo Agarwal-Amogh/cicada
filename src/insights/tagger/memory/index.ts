@@ -7,14 +7,16 @@ import type { Correction, EntryWithTags, Tags } from '@/domain/types';
 
 import { normalise } from '../rules/text';
 import type { TagFields } from '../types';
+import { applyKeywords, type KeywordRule, learnKeywords } from './keywords';
 import { learnPersonalWords, type PersonalWords } from './personalWords';
-import { buildIndex, similar, type SimilarityIndex } from './similarity';
+import { buildIndex, similar, type SimilarityIndex, terms } from './similarity';
 
 export type MemoryExample = { text: string; expected: TagFields };
 type Corrected = { entryId: string; text: string; before: Tags; after: Tags };
 
 export type TagMemory = {
   personalWords: PersonalWords;
+  keywords: KeywordRule[];
   corrected: Corrected[];
   index: SimilarityIndex;
 };
@@ -42,6 +44,7 @@ export function buildMemory(entries: EntryWithTags[], corrections: Correction[])
   }));
   return {
     personalWords: learnPersonalWords(corrections),
+    keywords: learnKeywords(corrections, new Map(entries.map((e) => [e.id, textOf(e)]))),
     corrected,
     index: buildIndex(corrected.map((c) => ({ id: c.entryId, text: c.text }))),
   };
@@ -79,9 +82,18 @@ export function carryOver(memory: TagMemory, text: string, tags: Tags): Tags {
   };
 }
 
-/** Whether the memory has anything to say about this text (a personal word in it, or a near-identical corrected entry). */
+/** Applies everything the memory knows after tagging: a near-identical entry's correction, then personal keywords. */
+export function remember(memory: TagMemory, text: string, tags: Tags): Tags {
+  return applyKeywords(memory.keywords, text, carryOver(memory, text, tags));
+}
+
+/** Whether the memory has anything to say about this text (a personal word or keyword in it, or a near-identical corrected entry). */
 export function usesMemory(memory: TagMemory, text: string): boolean {
   if (nearest(memory, text)) return true;
+  if (memory.keywords.length) {
+    const words = new Set(terms(text));
+    if (memory.keywords.some((r) => words.has(r.word))) return true;
+  }
   const flat = ` ${normalise(text).join(' ')} `;
   return [...memory.personalWords.values()].some((r) => flat.includes(` ${r.phrase} `));
 }
