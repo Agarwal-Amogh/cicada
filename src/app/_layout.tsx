@@ -13,12 +13,15 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { usePrivacyScreen } from '@/components/usePrivacyScreen';
 import { DataProvider } from '@/data/DataProvider';
 import { palettes } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // No screenshots, recordings or app-switcher thumbnails of the journal.
+  usePrivacyScreen();
   const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
   const colors = palettes[scheme];
   const [loaded, error] = useFonts({
