@@ -5,6 +5,7 @@
 import type { DayKey, EntryWithTags } from '@/domain/types';
 
 import type { HabitInput } from '../dailyRows';
+import { LEARNING_DAYS } from '../learning';
 import { MIN_STRENGTH } from '../patterns';
 import { type Day, type ItemKind, itemKind, mean, round1, writtenDays } from './days';
 import { energyMap } from './energyMap';
@@ -12,7 +13,7 @@ import { isJournal } from './kinds';
 import { mixedFeelings } from './mixedFeelings';
 import { recovery } from './recovery';
 
-const MIN_WRITTEN_DAYS = 10;
+const MIN_WRITTEN_DAYS = LEARNING_DAYS;
 const MIN_DAYS = 3;
 const MIN_GAP = 0.8;
 const MIN_HELD = 0.66;

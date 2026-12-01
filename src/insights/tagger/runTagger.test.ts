@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Entry, EntryWithTags, Tags } from '@/domain/types';
 import { rulesTagger } from './rules';
-import { backfillTags, knownPeopleFrom, runOne, tagAndSave, tagEntry } from './runTagger';
+import { backfillTags, knownPeopleFrom, runOne, TAGGER_VERSION, tagAndSave, tagEntry } from './runTagger';
 import type { Tagger } from './types';
 
 const entry = (over: Partial<Entry> = {}): Entry => ({
@@ -52,6 +52,38 @@ describe('backfillTags', () => {
     };
     expect(await backfillTags(store as never, [rulesTagger])).toBe(1);
     expect(saved.map(([id]) => id)).toEqual(['a']);
+  });
+});
+
+describe('re-tagging after a tagger update', () => {
+  const tagged = (id: string, tagger: string): EntryWithTags => ({
+    ...entry({ id, body: 'Finally said sorry to Camila.' }),
+    tags: { mood: 0, energy: 0, emotions: [], triggers: [], people: ['Finally', 'Camila'], tagger },
+  });
+  const storeWith = (version: string | null) => {
+    const meta = new Map<string, string>(version ? [['tagger-version', version]] : []);
+    const saved: [string, Tags][] = [];
+    const store = {
+      listEntries: async () => [tagged('old', 'rules'), tagged('mine', 'user'), { ...tagged('sample', 'seed'), source: 'seed' as const }],
+      saveTags: async (id: string, t: Tags) => { saved.push([id, t]); },
+      getMeta: async (k: string) => meta.get(k) ?? null,
+      setMeta: async (k: string, v: string) => { meta.set(k, v); },
+    };
+    return { store, saved, meta };
+  };
+
+  it('re-tags entries from an older tagger once, never user corrections or the sample', async () => {
+    const { store, saved, meta } = storeWith('1');
+    expect(await backfillTags(store as never, [rulesTagger])).toBe(1);
+    expect(saved.map(([id]) => id)).toEqual(['old']);
+    expect(saved[0][1].people).not.toContain('Finally');
+    expect(meta.get('tagger-version')).toBe(String(TAGGER_VERSION));
+    expect(await backfillTags(store as never, [rulesTagger])).toBe(0); // done: not again on the next start
+  });
+  it('does nothing when the tags are already current', async () => {
+    const { store, saved } = storeWith(String(TAGGER_VERSION));
+    expect(await backfillTags(store as never, [rulesTagger])).toBe(0);
+    expect(saved).toEqual([]);
   });
 });
 

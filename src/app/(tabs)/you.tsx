@@ -28,6 +28,7 @@ import {
   weekStart,
 } from "@/domain/dates";
 import { monthStart } from "@/insights/moodGrid";
+import { LEARNING_DAYS } from "@/insights/learning";
 import { findPatterns } from "@/insights/patterns";
 import { PATTERN_WINDOW_DAYS } from "@/insights/weekNote";
 import { lastFullWeek, weeklyLetter } from "@/insights/weeklyLetter";
@@ -51,7 +52,6 @@ import {
 } from "@/theme/tokens";
 
 /** Days of writing before Cicada expects to have seen enough (the learning period). */
-const LEARNING_DAYS = 14;
 const NAME_KEY = "name";
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 type Tab = "overview" | "patterns" | "people" | "growth";

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { PressableScale } from '@/components/PressableScale';
 import type { MapNode, MindMap } from '@/insights/explore/mindMap';
@@ -30,7 +30,7 @@ export function WorldMap({ map }: { map: MindMap }) {
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
 
-  const { nodes, links, pos } = useMemo(() => {
+  const { nodes, links, pos, labelAt, short } = useMemo(() => {
     const nodes = [...map.nodes].sort((a, b) => b.days - a.days).slice(0, MAX_NODES);
     const ids = new Set(nodes.map((n) => n.id));
     const links = map.links.filter((l) => ids.has(l.a) && ids.has(l.b));
@@ -46,7 +46,21 @@ export function WorldMap({ map }: { map: MindMap }) {
         pos.set(n.id, { x: hx * width + Math.cos(a) * d, y: hy * HEIGHT + Math.sin(a) * d * 0.8, r: 9 + (n.days / maxDays) * 11 });
       });
     }
-    return { nodes, links, pos };
+    // Labels: below the circle, or above if that would overlap a label already placed, or
+    // hidden (it shows when tapped) if both would overlap. Biggest nodes get their place first.
+    const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const labelAt = new Map<string, number | null>();
+    const short = (s: string) => (s.length > 13 ? `${s.slice(0, 12)}…` : s);
+    for (const n of nodes) {
+      const p = pos.get(n.id)!;
+      const w = short(n.label).length * 6.2 + 6;
+      const tries = [p.y + p.r + 13, p.y - p.r - 6];
+      const fits = (y: number) => !boxes.some((b) => p.x - w / 2 < b.x1 && p.x + w / 2 > b.x0 && y - 11 < b.y1 && y + 2 > b.y0);
+      const y = tries.find(fits) ?? null;
+      if (y !== null) boxes.push({ x0: p.x - w / 2, x1: p.x + w / 2, y0: y - 11, y1: y + 2 });
+      labelAt.set(n.id, y);
+    }
+    return { nodes, links, pos, labelAt, short };
   }, [map, width]);
 
   const near = picked ? new Set([picked, ...links.filter((l) => l.a === picked || l.b === picked).flatMap((l) => [l.a, l.b])]) : null;
@@ -81,35 +95,37 @@ export function WorldMap({ map }: { map: MindMap }) {
             {nodes.map((n) => {
               const p = pos.get(n.id)!;
               const dim = near && !near.has(n.id);
-              return (
-                <Circle
-                  key={n.id}
-                  cx={p.x}
-                  cy={p.y}
-                  r={p.r}
-                  fill={colorOf(n)}
-                  opacity={dim ? 0.18 : 1}
-                  stroke={picked === n.id ? colors.accent : 'none'}
-                  strokeWidth={2.5}
-                  onPress={() => setPicked(picked === n.id ? null : n.id)}
-                />
+              const shape = {
+                fill: colorOf(n),
+                opacity: dim ? 0.18 : 1,
+                stroke: picked === n.id ? colors.accent : 'none',
+                strokeWidth: 2.5,
+                onPress: () => setPicked(picked === n.id ? null : n.id),
+              };
+              // Situations are squares, so they never read as a feeling even when the colours are close.
+              return n.kind === 'trigger' ? (
+                <Rect key={n.id} x={p.x - p.r * 0.9} y={p.y - p.r * 0.9} width={p.r * 1.8} height={p.r * 1.8} rx={4} {...shape} />
+              ) : (
+                <Circle key={n.id} cx={p.x} cy={p.y} r={p.r} {...shape} />
               );
             })}
             {nodes.map((n) => {
               const p = pos.get(n.id)!;
               const dim = near && !near.has(n.id);
+              const y = picked === n.id ? (labelAt.get(n.id) ?? p.y + p.r + 13) : labelAt.get(n.id);
+              if (y === null || y === undefined) return null;
               return (
                 <SvgText
                   key={`t-${n.id}`}
                   x={p.x}
-                  y={p.y + p.r + 13}
+                  y={y}
                   fontSize={11}
                   fontFamily={fonts.medium}
                   fill={colors.text}
                   opacity={dim ? 0.2 : 1}
                   textAnchor="middle"
                   onPress={() => setPicked(picked === n.id ? null : n.id)}>
-                  {n.label.length > 13 ? `${n.label.slice(0, 12)}…` : n.label}
+                  {short(n.label)}
                 </SvgText>
               );
             })}
@@ -119,7 +135,7 @@ export function WorldMap({ map }: { map: MindMap }) {
       <View style={styles.legend}>
         {KINDS.map((k) => (
           <View key={k.kind} style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: k.kind === 'emotion' ? feelingColor('calm') : KIND_COLOR[k.kind] }]} />
+            <View style={[styles.legendDot, k.kind === 'trigger' && styles.square, { backgroundColor: k.kind === 'emotion' ? feelingColor('calm') : KIND_COLOR[k.kind] }]} />
             <Text style={[type.caption, { color: colors.textSecondary }]}>{k.label}</Text>
           </View>
         ))}
@@ -152,5 +168,6 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
+  square: { borderRadius: 2 },
   picked: { borderRadius: radius.md, padding: space.md, gap: space.xs },
 });

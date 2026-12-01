@@ -15,23 +15,25 @@ const nov = (d: number) => `2026-11-${String(d).padStart(2, '0')}`;
 const dec = (d: number) => `2026-12-${String(d).padStart(2, '0')}`;
 
 describe('emotionalProfile', () => {
-  it('waits for 10 written days', () => {
-    expect(emotionalProfile([e(nov(1), t(0))], nov(1), nov(30))).toEqual({ ready: false, writtenDays: 1, needDays: 10 });
+  it('waits for the learning period (14 written days)', () => {
+    expect(emotionalProfile([e(nov(1), t(0))], nov(1), nov(30))).toEqual({ ready: false, writtenDays: 1, needDays: 14 });
   });
 
-  // 12 days: exams are hard, Meera days are good, Dad days are hard (Dad must never be listed as weighing).
+  // 14 days (the learning period): exams are hard, Meera days are good, Dad days are hard (Dad must never be listed as weighing).
   const entries = [
     ...[1, 2, 3, 4].map((d) => e(nov(d), t(-2, ['stressed', 'anxious'], ['exam']))),
     ...[5, 6, 7].map((d) => e(nov(d), t(2, ['happy'], [], ['Meera'], 2))),
     ...[8, 9, 10].map((d) => e(nov(d), t(-1, ['sad'], ['family'], ['Dad']))),
     e(nov(11), t(1, ['hopeful', 'anxious'], ['placements'])),
     e(nov(12), t(1, ['hopeful', 'anxious'], ['placements'])),
+    e(nov(13), t(0)),
+    e(nov(14), t(0)),
   ];
   const p = emotionalProfile(entries, nov(1), nov(30));
 
   it('lists the most common feelings by share of written days', () => {
     if (!p.ready) throw new Error('not ready');
-    expect(p.feelings[0]).toEqual({ emotion: 'anxious', share: 0.5 });
+    expect(p.feelings[0]).toEqual({ emotion: 'anxious', share: 0.43 });
   });
   it('names what lifts and what weighs, never a person on the weighing side', () => {
     if (!p.ready) throw new Error('not ready');

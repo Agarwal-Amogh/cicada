@@ -7,7 +7,7 @@ import { formatScores, type GoldItem, scoreItems } from '../../eval/score';
 
 import { PressableScale } from '@/components/PressableScale';
 import { combine, FIELD_SOURCE } from '@/insights/tagger/combine';
-import { loadModelTaggerWithReason } from '@/insights/tagger/model';
+import { getModel } from '@/insights/tagger/registry';
 import { rulesTagger } from '@/insights/tagger/rules';
 import { runOne } from '@/insights/tagger/runTagger';
 import type { TagFields, TaggerResult } from '@/insights/tagger/types';
@@ -28,7 +28,8 @@ async function runEval(set: GoldSet, onProgress: (msg: string) => void): Promise
 
   onProgress('Loading model…');
   const loadStart = Date.now();
-  const { tagger: model, reason } = await loadModelTaggerWithReason();
+  // The app's one shared copy: a fresh 1 GB copy per run got the app killed (QA, 1 Dec 2026).
+  const { tagger: model, reason } = await getModel();
   const loadSecs = (Date.now() - loadStart) / 1000;
 
   const expected: TagFields[] = [];

@@ -1,7 +1,7 @@
 import type { JournalStore } from '@/data/store';
 import type { Entry, EntryWithTags, Tags } from '@/domain/types';
 import { combine, FIELD_SOURCE } from './combine';
-import { isCorrected } from './corrections';
+import { isCorrected, USER_TAGGER } from './corrections';
 import { getTaggers } from './registry';
 import { rulesTagger } from './rules';
 import type { Tagger, TaggerResult } from './types';
@@ -80,14 +80,29 @@ export async function tagAndSave(
   if (!(await isCorrected(store, entry.id))) await store.saveTags(entry.id, combined);
 }
 
-/** Tags user entries that have no tags yet (e.g. the app closed mid-tagging): rules first, then the model. Returns how many. */
+/**
+ * Bump whenever the rules or the prompt change in a way that changes tags. On the next start,
+ * entries tagged by an older version are tagged again (never ones the user corrected).
+ * 2: sentence openers are never names, person-verbs, body pain is not a feeling (1 Dec 2026).
+ */
+export const TAGGER_VERSION = 2;
+const VERSION_KEY = 'tagger-version';
+
+/**
+ * Tags user entries that have no tags yet (e.g. the app closed mid-tagging), and, after a
+ * tagger update, entries tagged by the older version: rules first, then the model. Returns how many.
+ */
 export async function backfillTags(
   store: JournalStore,
   load: LoadTaggers | Tagger[] = getTaggers,
   loadTimeoutMs = LOAD_TIMEOUT_MS,
 ): Promise<number> {
   const all = await store.listEntries();
-  const todo = all.filter((e) => e.source === 'user' && e.tags === null);
+  // Stores without settings (test fakes) never count as outdated.
+  const hasMeta = typeof store.getMeta === 'function' && typeof store.setMeta === 'function';
+  const outdated = hasMeta && (await store.getMeta(VERSION_KEY)) !== String(TAGGER_VERSION);
+  const todo = all.filter((e) => e.source === 'user' && (e.tags === null || (outdated && e.tags.tagger !== USER_TAGGER)));
+  if (outdated) await store.setMeta(VERSION_KEY, String(TAGGER_VERSION));
   if (!todo.length) return 0;
   const known = knownPeopleFrom(all);
   for (const e of todo) await store.saveTags(e.id, await tagEntry(e, [rulesTagger], known));

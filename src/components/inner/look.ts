@@ -7,7 +7,7 @@ import { fonts } from '@/theme/tokens';
 // muted colour per feeling, so a feeling looks the same in every card.
 
 const FEELING: Record<string, string> = {
-  happy: '#D9BE85', calm: '#A9BFA6', relieved: '#B7CDB4', proud: '#C9B27A', grateful: '#D4B48C', hopeful: '#B9C79A',
+  happy: '#E2BC55', calm: '#A9BFA6', relieved: '#B7CDB4', proud: '#C9B27A', grateful: '#D4B48C', hopeful: '#B9C79A',
   excited: '#E0B07A', energetic: '#D6A36A', motivated: '#BFA46E', focused: '#9FB5A9', loved: '#D9A8A0', confident: '#B5B98A',
   surprised: '#C9C08E', nostalgic: '#C4B0C9',
   anxious: '#AEB8CC', scared: '#A3AEC6', stressed: '#B9A7C4', overwhelmed: '#B3A1BE', sad: '#9FB0C8', hurt: '#C99D9A',

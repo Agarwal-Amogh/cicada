@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableScale } from '@/components/PressableScale';
 import { formatDay, shortDate } from '@/domain/dates';
 import { letGo, letGoId } from '@/insights/explore/letGo';
+import { plansSentence } from '@/insights/explore/plansSentence';
 import { fonts, space, type, useColors } from '@/theme/tokens';
 
 import { ChainCard } from './ChainCard';
@@ -180,8 +181,7 @@ export function GrowthSection({ w }: { w: InnerWorld }) {
         <Card label="WHAT YOU SAID, WHAT HAPPENED">
           {v.said.said.total > 0 && (
             <Say>
-              You wrote {v.said.said.total} plans. {v.said.said.done} came back as done, {v.said.said.mentioned} came up again, and {v.said.said.open} were
-              never mentioned again (which is not the same as not done).
+              {plansSentence(v.said.said)}
             </Say>
           )}
           {v.said.habits.map((h) => (
