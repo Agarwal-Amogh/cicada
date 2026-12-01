@@ -28,6 +28,21 @@ describe('feelings', () => {
     expect(feelings('tension nahi hai, sab theek').emotions).toEqual([]);
   });
 
+  it("leaves out other people's feelings (they are not the writer's)", () => {
+    expect(feelings('Arjun was angry at me', ['arjun']).emotions).toEqual([]);
+    expect(feelings('She was so happy for me, I felt proud').emotions).toEqual(['proud']);
+    expect(feelings('Mum is worried about my exams').emotions).toEqual([]);
+    expect(feelings('Mum is worried about my exams').triggers).toEqual(['exam']);
+    expect(feelings('uski mummy bahut pareshan thi').emotions).toEqual([]);
+    expect(feelings('Arjun ne gussa kiya aur mujhe bura laga', ['arjun']).emotions).toEqual(['hurt']);
+  });
+
+  it("still counts the writer's feelings next to a name they mention", () => {
+    expect(feelings('Lunch with Meera, felt calm.', ['meera']).emotions).toEqual(['calm']);
+    expect(feelings('I was angry at Arjun', ['arjun']).emotions).toEqual(['angry']);
+    expect(feelings('Arjun left early. I felt lonely', ['arjun']).emotions).toEqual(['lonely']);
+  });
+
   it('drops negated triggers', () => {
     expect(feelings('no deadline today, felt light').triggers).toEqual([]);
   });

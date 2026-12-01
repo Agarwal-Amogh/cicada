@@ -6,6 +6,7 @@ import { people } from './people';
 export const rulesTagger: Tagger = {
   name: 'rules',
   async tag(text, knownPeople) {
-    return { ...feelings(text), people: people(text, knownPeople) };
+    const who = people(text, knownPeople);
+    return { ...feelings(text, who), people: who };
   },
 };

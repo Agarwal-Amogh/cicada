@@ -1,5 +1,16 @@
 import { EMOTIONS, TRIGGERS } from '../vocabulary';
+import { RELATIONS } from './people';
 import { findPhrases, normalise } from './text';
+
+// Whose feeling is it? A feeling belongs to someone else when the nearest
+// person before it (a name, "she", "uski mummy", "Arjun ne") is its subject and
+// no first-person word ("I", "me", "mujhe") comes after that person.
+const THIRD = new Set(['he', 'she', 'they', 'his', 'their', 'woh', 'wo', 'usne', 'uska', 'uski', 'uske', 'unka', 'unki', 'unke', 'unhone', ...Object.keys(RELATIONS)]);
+const FIRST = new Set(['i', 'im', 'me', 'my', 'myself', 'mujhe', 'main', 'mai', 'mera', 'meri', 'mere', 'maine', 'hum', 'humne']);
+// A person right after these, or right before the second set, is an object ("with Meera", "Meera ke saath"), not the one feeling.
+const OBJECT_BEFORE = new Set(['with', 'at', 'to', 'for', 'about', 'from', 'told', 'called', 'met', 'texted']);
+const OBJECT_AFTER = new Set(['se', 'ko', 'ke', 'ki', 'ka', 'saath']);
+const SUBJECT_WINDOW = 4;
 
 // Negators before a match (English and Hinglish), and after it (Hinglish puts
 // "nahi" after the word: "khush nahi hoon").
@@ -23,9 +34,23 @@ function window(tokens: string[], from: number, to: number) {
   return tokens.slice(Math.max(0, from), Math.max(0, to));
 }
 
-/** Emotions, triggers, mood and energy from word lists, negation and intensity. */
-export function feelings(text: string) {
+/**
+ * Emotions, triggers, mood and energy from word lists, negation and intensity.
+ * `others` are lower-case names of people the entry mentions, so their feelings aren't counted as the writer's.
+ */
+export function feelings(text: string, others: string[] = []) {
   const tokens = normalise(text);
+  const names = new Set(others.map((o) => o.toLowerCase()));
+  const someoneElses = (start: number) => {
+    let third = -1;
+    let first = -1;
+    for (let i = Math.max(0, start - SUBJECT_WINDOW); i < start; i++) {
+      const t = tokens[i];
+      if (FIRST.has(t)) first = i;
+      else if ((THIRD.has(t) || names.has(t)) && !OBJECT_BEFORE.has(tokens[i - 1]) && !OBJECT_AFTER.has(tokens[i + 1])) third = i;
+    }
+    return third >= 0 && third > first;
+  };
   const negated = (start: number, end: number) =>
     window(tokens, start - 3, start).some((t) => NEG_BEFORE.has(t)) ||
     window(tokens, end, end + 2).some((t) => NEG_AFTER.has(t));
@@ -35,6 +60,7 @@ export function feelings(text: string) {
   let energy = 0;
   const emotions: string[] = [];
   for (const m of findPhrases(tokens, emotionPhrases)) {
+    if (someoneElses(m.start)) continue;
     const w = weights.get(m.value)!;
     const k = intense(m.start) ? 1.5 : 1;
     if (negated(m.start, m.end)) {
