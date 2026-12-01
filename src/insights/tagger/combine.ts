@@ -2,13 +2,14 @@ import type { Tags } from '@/domain/types';
 import type { FieldSource, TagFields, TaggerResult } from './types';
 
 /**
- * Which tagger wins each field, from the dev-set scores on the phone (dev-eval screen):
- * Gemma read feelings better (mood 62% vs 38% exact, emotions F1 45% vs 29%);
- * rules were better at triggers (F1 54% vs 32%) and made fewer wrong guesses on people.
+ * Which tagger wins each field, from the dev-set scores on the phone (dev-eval screen, final gold set):
+ * Gemma reads overall mood and energy better (mood 63% vs 55% exact, energy 95% vs 92% within 1).
+ * Rules win emotions (F1 61% vs 44%; and 88% vs 37% precision, so fewer wrong tags feeding false patterns),
+ * triggers (F1 83% vs 33%) and people (F1 97% vs 74%).
  * When the preferred tagger has no answer (no model installed, timeout), the other is used.
  */
 export const FIELD_SOURCE: FieldSource = {
-  mood: 'gemma-3-1b', energy: 'gemma-3-1b', emotions: 'gemma-3-1b', triggers: 'rules', people: 'rules',
+  mood: 'gemma-3-1b', energy: 'gemma-3-1b', emotions: 'rules', triggers: 'rules', people: 'rules',
 };
 
 const FIELDS: (keyof TagFields)[] = ['mood', 'energy', 'emotions', 'triggers', 'people'];

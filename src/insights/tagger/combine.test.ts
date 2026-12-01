@@ -6,9 +6,9 @@ const rules = { name: 'rules', fields: { mood: -1, energy: 0, emotions: ['tired'
 const model = { name: 'gemma-3-1b', fields: { mood: -2, emotions: ['exhausted'] } };
 
 describe('FIELD_SOURCE', () => {
-  it('lets Gemma win mood, energy and emotions, and rules win triggers and people (dev-set scores)', () => {
+  it('lets Gemma win mood and energy, and rules win emotions, triggers and people (dev-set scores on the phone)', () => {
     expect(FIELD_SOURCE).toEqual({
-      mood: 'gemma-3-1b', energy: 'gemma-3-1b', emotions: 'gemma-3-1b', triggers: 'rules', people: 'rules',
+      mood: 'gemma-3-1b', energy: 'gemma-3-1b', emotions: 'rules', triggers: 'rules', people: 'rules',
     });
   });
 });
