@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DOCK_SIDE, TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
 import { PressableScale } from '@/components/PressableScale';
-import { fonts, radius, space, useColors } from '@/theme/tokens';
+import { fonts, radius, useColors } from '@/theme/tokens';
 
 // The + to write, a round accent button on the same line as the tab pill,
 // at the right edge (Decision 0009).

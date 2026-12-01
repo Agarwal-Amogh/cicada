@@ -1,27 +1,29 @@
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TAB_BAR_HEIGHT, tabBarBottom } from '@/components/AppTabs';
 import { TodayHabits } from '@/components/habits/TodayHabits';
-import { EntryCard } from '@/components/journal/EntryCard';
+import { Icon } from '@/components/Icon';
+import { JournalCard } from '@/components/journal/JournalCard';
 import { InsightNote } from '@/components/journal/InsightNote';
 import { SupportCard } from '@/components/journal/SupportCard';
-import { WeekStrip } from '@/components/journal/WeekStrip';
 import { WriteButton } from '@/components/journal/WriteButton';
 import { PressableScale } from '@/components/PressableScale';
 import { useData, useDays, useDeletedEntries, useEntries, useHabits } from '@/data/DataProvider';
 import { addDays, dayKey } from '@/domain/dates';
-import { journalSections, weekStrip } from '@/domain/journalSections';
+import { journalColumns } from '@/domain/journalColumns';
 import { entryNeedingSupport } from '@/insights/safety';
 import { PATTERN_WINDOW_DAYS, weekNote } from '@/insights/weekNote';
-import { space, type, useColors } from '@/theme/tokens';
+import { fonts, radius, space, type, useColors } from '@/theme/tokens';
 
 const SUPPORT_DISMISSED = 'support-dismissed';
 
-// The Journal screen (Decision 0009): the title, this week's strip, one
-// insight note when there is something real to say, past entries, and the +.
+// The Journal screen (Decisions 0013 and 0014, the "kept" look): the big
+// title with the count, a calendar button, today's habits, one insight note
+// when there is something real to say, then every entry as its own card in
+// two columns, and the +.
 export default function JournalScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -38,8 +40,7 @@ export default function JournalScreen() {
     [habits, today],
   );
 
-  const sections = useMemo(() => (entries ? journalSections(entries, today) : []), [entries, today]);
-  const strip = useMemo(() => weekStrip(entries ?? [], today), [entries, today]);
+  const columns = useMemo(() => journalColumns(entries ?? []), [entries]);
   // Entries the user said "not now" to on the support card.
   const [dismissed, setDismissed] = useState<Set<string> | null>(null);
   useEffect(() => {
@@ -66,15 +67,34 @@ export default function JournalScreen() {
     [entries, days, habits, today],
   );
 
+  const open = (id: string) => router.push({ pathname: '/entry/[id]', params: { id } });
+
   const header = (
     <View style={styles.header}>
-      <Text style={[type.largeTitle, { color: colors.text }]} accessibilityRole="header">
-        Journal
-      </Text>
-      <Text style={[type.caption, { color: colors.textSecondary }]}>
-        {error ? `Couldn't open your journal: ${error}` : entries ? `${entries.length} entries` : ' '}
-      </Text>
-      <WeekStrip days={strip} />
+      <View style={styles.titleRow}>
+        <View style={{ flex: 1 }}>
+          <View style={styles.titleLine}>
+            <Text style={[type.largeTitle, styles.title, { color: colors.text }]} accessibilityRole="header">
+              Journal
+            </Text>
+            {entries && (
+              <Text style={[styles.count, { color: colors.accent }]} accessibilityLabel={`${entries.length} entries`}>
+                {entries.length}
+              </Text>
+            )}
+          </View>
+          <Text style={[type.caption, { color: colors.textSecondary }]}>
+            {error ? `Couldn't open your journal: ${error}` : "Every day you've kept"}
+          </Text>
+        </View>
+        <PressableScale
+          onPress={() => router.push('/calendar' as Href)}
+          accessibilityRole="button"
+          accessibilityLabel="Calendar"
+          style={[styles.round, { backgroundColor: colors.surface }]}>
+          <Icon name="calendar" color={colors.text} />
+        </PressableScale>
+      </View>
       {habits && (
         <TodayHabits
           habits={habits.habits}
@@ -97,18 +117,23 @@ export default function JournalScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <SectionList
-        sections={sections}
-        keyExtractor={(e) => e.id}
-        ListHeaderComponent={header}
-        renderSectionHeader={({ section }) => (
-          <Text style={[type.headline, styles.sectionTitle, { color: colors.text, backgroundColor: colors.background }]}>
-            {section.title}
-          </Text>
-        )}
-        renderItem={({ item }) => <EntryCard entry={item} onPress={() => router.push({ pathname: '/entry/[id]', params: { id: item.id } })} />}
-        ListFooterComponent={
-          deleted && deleted.length > 0 ? (
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + space.lg,
+          paddingBottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl,
+          paddingHorizontal: space.md + 2,
+        }}>
+        {header}
+        <View style={styles.columns}>
+          {columns.map((col, i) => (
+            <View key={i} style={styles.column}>
+              {col.map((e) => (
+                <JournalCard key={e.id} entry={e} onPress={() => open(e.id)} />
+              ))}
+            </View>
+          ))}
+        </View>
+        {deleted && deleted.length > 0 && (
             <PressableScale
               onPress={() => router.push('/deleted')}
               accessibilityRole="button"
@@ -116,16 +141,8 @@ export default function JournalScreen() {
               <Text style={[type.callout, { color: colors.textSecondary, flex: 1 }]}>Recently Deleted</Text>
               <Text style={[type.callout, { color: colors.textSecondary }]}>{deleted.length} ›</Text>
             </PressableScale>
-          ) : undefined
-        }
-        ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={{
-          paddingTop: insets.top + space.xl,
-          paddingBottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space.xl,
-          paddingHorizontal: space.lg,
-        }}
-      />
+        )}
+      </ScrollView>
       {/* Keeps scrolled entries from running under the status bar. */}
       <View
         pointerEvents="none"
@@ -139,7 +156,13 @@ export default function JournalScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
-  deleted: { flexDirection: 'row', marginTop: space.xl, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth },
-  header: { gap: space.sm, paddingBottom: space.sm },
-  sectionTitle: { paddingTop: space.xl, paddingBottom: space.sm },
+  deleted: { flexDirection: 'row', marginTop: space.xl, marginHorizontal: space.xs, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth },
+  header: { gap: space.md, paddingBottom: space.md, paddingHorizontal: space.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  titleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 3 },
+  title: { fontSize: 38, lineHeight: 44, letterSpacing: -1 },
+  count: { fontFamily: fonts.semibold, fontSize: 13, marginTop: 4 },
+  round: { width: 46, height: 46, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
+  columns: { flexDirection: 'row', gap: space.sm + 2 },
+  column: { flex: 1, gap: space.sm + 2, minWidth: 0 },
 });
