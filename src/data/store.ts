@@ -29,6 +29,8 @@ export interface JournalStore {
   /** Habits still tracked, in the user's order. */
   listHabits(): Promise<Habit[]>;
   addHabit(habit: Habit): Promise<void>;
+  /** Renames a habit, or moves the day it started (a tick on a day before it). */
+  updateHabit(habitId: string, change: { name?: string; createdDay?: DayKey }): Promise<void>;
   /** Stops tracking a habit; its past ticks are kept out of new patterns. */
   removeHabit(habitId: string): Promise<void>;
   /** Ticks between two days, both included. */

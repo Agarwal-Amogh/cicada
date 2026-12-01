@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,10 @@ import { DOCK_SIDE, TAB_BAR_HEIGHT, tabBarBottom } from '@/components/dock';
 import { openFrom, type ViewRef } from '@/components/morph/origin';
 import { requestAddHabit } from '@/habits/addHabitRequest';
 import { PressableScale } from '@/components/PressableScale';
-import { fonts, radius, useColors } from '@/theme/tokens';
+import { plusTurn } from '@/theme/motionCurves';
+import { radius, useColors } from '@/theme/tokens';
+
+const PLUS = 18;
 
 // The +, a round accent button on the same line as the tab pill, at the
 // right edge (Decision 0009). On Journal it writes: the writing page grows
@@ -26,6 +29,11 @@ export function WriteButton({ progress, page }: { progress: SharedValue<number>;
       transform: [{ scale: interpolate(v, [1, 2], [1, 0], Extrapolation.CLAMP) }],
     };
   });
+  // On Habits the + turns a quarter-turn and a half into a ✕, the mark that
+  // ticks a habit. It follows the swipe, so it turns as far as the page has moved.
+  const turn = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${interpolate(progress.get(), [0, 1], [0, plusTurn], Extrapolation.CLAMP)}deg` }],
+  }));
   const write = () =>
     page === 1
       ? requestAddHabit()
@@ -38,7 +46,7 @@ export function WriteButton({ progress, page }: { progress: SharedValue<number>;
         // The + mark, so the circle shrinking home lands as the + itself.
         face: (
           <View style={styles.button}>
-            <Text style={[styles.plus, { color: colors.onAccent }]}>+</Text>
+            <PlusMark color={colors.onAccent} />
           </View>
         ),
       },
@@ -58,7 +66,9 @@ export function WriteButton({ progress, page }: { progress: SharedValue<number>;
         accessibilityRole="button"
         accessibilityLabel={page === 1 ? 'Add a habit' : 'Write an entry'}
         style={[styles.button, { backgroundColor: colors.accent }]}>
-        <Text style={[styles.plus, { color: colors.onAccent }]}>+</Text>
+        <Animated.View style={turn}>
+          <PlusMark color={colors.onAccent} />
+        </Animated.View>
       </PressableScale>
     </Animated.View>
   );
@@ -71,8 +81,18 @@ export function PlusFace() {
   return (
     <View style={[styles.spot, { bottom: tabBarBottom(insets.bottom), right: DOCK_SIDE + insets.right }]}>
       <View style={[styles.button, { backgroundColor: colors.accent }]}>
-        <Text style={[styles.plus, { color: colors.onAccent }]}>+</Text>
+        <PlusMark color={colors.onAccent} />
       </View>
+    </View>
+  );
+}
+
+/** The + drawn as two bars, so it turns about its true centre. */
+function PlusMark({ color }: { color: string }) {
+  return (
+    <View style={styles.mark}>
+      <View style={[styles.bar, { backgroundColor: color }]} />
+      <View style={[styles.bar, styles.upright, { backgroundColor: color }]} />
     </View>
   );
 }
@@ -86,5 +106,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  plus: { fontFamily: fonts.regular, fontSize: 28, lineHeight: 32, marginTop: -2 },
+  mark: { width: PLUS, height: PLUS, alignItems: 'center', justifyContent: 'center' },
+  bar: { position: 'absolute', width: PLUS, height: 2, borderRadius: 1 },
+  upright: { transform: [{ rotate: '90deg' }] },
 });

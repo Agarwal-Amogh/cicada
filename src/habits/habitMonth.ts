@@ -4,7 +4,10 @@ import { monthStart, shiftMonth } from '@/insights/moodGrid';
 
 export type HabitCell = {
   day: DayKey;
-  /** 'done', 'missed' (tracked but not ticked), 'untracked' (before the habit was added), or 'future'. */
+  /**
+   * 'done', 'missed' (tracked but not ticked), 'untracked' (before the habit
+   * was added; ticking one moves the habit's start back to it), or 'future'.
+   */
   state: 'done' | 'missed' | 'untracked' | 'future';
   isToday: boolean;
 };

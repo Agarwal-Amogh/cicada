@@ -97,6 +97,16 @@ export const orbit = { period: 120000, bob: 3, bobCycles: 20 } as const;
 // from the edge, each a little later than the one above, and settle with no bounce.
 export const fan = { open: springs.settle, close: { duration: 240, dampingRatio: 1 }, stagger: 8, travel: 28 } as const;
 
+// The + turning into a ✕ on Habits (a ✕ is how a habit is ticked). Degrees,
+// reached when the pages have moved all the way to Habits; it follows the
+// swipe, so it has no timing of its own. 135 rather than 45, so the turn
+// is seen as a turn.
+export const plusTurn = 135;
+
+// A habit ticked on Habits: the ✕ is drawn as two pen strokes, the second
+// starting before the first ends. Ticking is a daily act, so it stays quick.
+export const tickDraw = { stroke: 140, second: 90 } as const;
+
 // The reduce-motion stand-in for a slide or spring: a short fade, out quicker
 // than in. Pass to withTiming.
 export const reduceFade = {

@@ -105,8 +105,8 @@ export default function JournalScreen() {
           onPress={() => router.push('/calendar' as Href)}
           accessibilityRole="button"
           accessibilityLabel="Calendar"
-          style={[styles.round, { backgroundColor: colors.surface }]}>
-          <Icon name="calendar" color={colors.text} />
+          style={[styles.round, { backgroundColor: colors.accent }]}>
+          <Icon name="calendar" color={colors.onAccent} />
         </PressableScale>
       </View>
       {/* One card at a time (Decision 0007): support comes before any insight. */}

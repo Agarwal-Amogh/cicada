@@ -173,25 +173,7 @@ export default function YouScreen() {
 
         {tab === "overview" && (
           <Stagger>
-            {inner.v && inner.v.profile.ready ? (
-              <PortraitOrbits
-                avatar={avatar}
-                feelings={inner.v.profile.feelings}
-                active={onYou}
-              />
-            ) : (
-              <View style={styles.profile}>
-                {avatar}
-                {inner.v && !inner.v.profile.ready && (
-                  <Text style={[look.italic, styles.center, { color: colors.textSecondary }]}>
-                    Your feelings gather around you after{" "}
-                    {inner.v.profile.needDays} days of writing.{" "}
-                    {inner.v.profile.writtenDays} so far.
-                  </Text>
-                )}
-              </View>
-            )}
-
+            {/* Who this is, above the feelings that orbit them. */}
             <View style={styles.profileText}>
           {editing ? (
             <TextInput
@@ -231,6 +213,26 @@ export default function YouScreen() {
             </Text>
           )}
             </View>
+
+            {inner.v && inner.v.profile.ready ? (
+              <PortraitOrbits
+                avatar={avatar}
+                feelings={inner.v.profile.feelings}
+                active={onYou}
+              />
+            ) : (
+              <View style={styles.profile}>
+                {avatar}
+                {inner.v && !inner.v.profile.ready && (
+                  <Text style={[look.italic, styles.center, { color: colors.textSecondary }]}>
+                    Your feelings gather around you after{" "}
+                    {inner.v.profile.needDays} days of writing.{" "}
+                    {inner.v.profile.writtenDays} so far.
+                  </Text>
+                )}
+              </View>
+            )}
+
 
             <Text
               style={[look.italic, styles.tagline, { color: colors.textSecondary }]}
