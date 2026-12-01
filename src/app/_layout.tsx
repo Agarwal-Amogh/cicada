@@ -54,7 +54,6 @@ export default function RootLayout() {
             <Stack.Screen name="write" options={morphing} />
             <Stack.Screen name="report" />
             <Stack.Screen name="sources" />
-            <Stack.Screen name="habits" />
             <Stack.Screen name="entry/[id]" options={morphing} />
             <Stack.Screen name="deleted" />
             <Stack.Screen name="calendar" />

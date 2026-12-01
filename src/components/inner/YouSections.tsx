@@ -7,7 +7,6 @@ import { formatDay, shortDate } from '@/domain/dates';
 import { letGo, letGoId } from '@/insights/explore/letGo';
 import { fonts, space, type, useColors } from '@/theme/tokens';
 
-import { ChainCard } from './ChainCard';
 import { EnergyBalance } from './EnergyBalance';
 import { ExperimentLab } from './ExperimentLab';
 import { cap } from './look';
@@ -34,13 +33,6 @@ export function PatternsSection({ w }: { w: InnerWorld }) {
   const v = w.v!;
   return (
     <Stagger>
-      {v.chains.length === 0 ? (
-        <Card label="RECURRING PATTERNS">
-          <Learning>When the same few things keep following each other across days, the chain shows up here.</Learning>
-        </Card>
-      ) : (
-        v.chains.slice(0, 2).map((c) => <ChainCard key={c.steps.join('>')} chain={c} receipts={c.receipts.slice(0, 1).map(receipt)} />)
-      )}
       {(v.energy.energising.length > 0 || v.energy.draining.length > 0) && <EnergyBalance energy={v.energy} receipt={receipt} />}
       {v.mixed.recurring.length > 0 && (
         <Card label="MIXED FEELINGS">

@@ -1,4 +1,4 @@
-import { type Href, router } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -6,7 +6,6 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { TAB_BAR_HEIGHT, tabBarBottom } from "@/components/AppTabs";
 import { BottomFade } from "@/components/BottomFade";
-import { TodayHabits } from "@/components/habits/TodayHabits";
 import { PressableScale } from "@/components/PressableScale";
 import { RevealScope, RevealView, Stagger } from "@/components/reveal/Reveal";
 import { CountUp } from "@/components/you/CountUp";
@@ -29,7 +28,6 @@ import {
   weekStart,
 } from "@/domain/dates";
 import { monthStart } from "@/insights/moodGrid";
-import { findPatterns } from "@/insights/patterns";
 import { PATTERN_WINDOW_DAYS } from "@/insights/weekNote";
 import { lastFullWeek, weeklyLetter } from "@/insights/weeklyLetter";
 import {
@@ -49,8 +47,6 @@ import {
   useMoodColor,
 } from "@/theme/tokens";
 
-/** Days of writing before Cicada expects to have seen enough (the learning period). */
-const LEARNING_DAYS = 14;
 const NAME_KEY = "name";
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 type Tab = "overview" | "patterns" | "people" | "growth";
@@ -70,7 +66,7 @@ export default function YouScreen() {
   const moodColor = useMoodColor();
   const insets = useSafeAreaInsets();
   const entries = useEntries();
-  const { mode, store, changed } = useData();
+  const { mode, store } = useData();
   const today = useMemo(() => dayKey(new Date()), []);
   const from = addDays(today, -(PATTERN_WINDOW_DAYS - 1));
   const days = useDays(from, today);
@@ -89,28 +85,12 @@ export default function YouScreen() {
     };
   }, [store]);
 
-  const patterns = useMemo(
-    () =>
-      entries && days && habits
-        ? findPatterns(entries, days, from, today, habits)
-        : [],
-    [entries, days, habits, from, today],
-  );
   const letter = useMemo(
     () =>
       entries && days && habits
         ? weeklyLetter(entries, days, today, habits)
         : null,
     [entries, days, habits, today],
-  );
-  const doneToday = useMemo(
-    () =>
-      new Set(
-        (habits?.checks ?? [])
-          .filter((c) => c.day === today)
-          .map((c) => c.habitId),
-      ),
-    [habits, today],
   );
   const week = lastFullWeek(today);
   const lastWeekFrom = addDays(weekStart(today), -7);
@@ -130,12 +110,6 @@ export default function YouScreen() {
   );
   const mixDays = mix.reduce((a, b) => a + b, 0);
   const since = writingSince(entries ?? []);
-  const daysWritten = useMemo(
-    () =>
-      new Set((entries ?? []).filter((e) => e.day >= from).map((e) => e.day))
-        .size,
-    [entries, from],
-  );
   const initial = (name?.trim()[0] ?? "✦").toUpperCase();
 
   const saveName = async (n: string) => {
@@ -423,134 +397,6 @@ export default function YouScreen() {
                   Read the letter ›
                 </Text>
               </PressableScale>
-            )}
-
-            {patterns.length > 0 ? (
-              <PressableScale
-                onPress={() => router.push("/patterns" as Href)}
-                accessibilityRole="button"
-                accessibilityHint="Opens the detailed graphs"
-                style={[styles.card, { backgroundColor: colors.surface }]}
-              >
-                <View style={styles.head}>
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>
-                    Patterns · last four weeks
-                  </Text>
-                  <Text
-                    style={[
-                      type.caption,
-                      { color: colors.accent, fontFamily: fonts.semibold },
-                    ]}
-                  >
-                    See the graphs ›
-                  </Text>
-                </View>
-                {patterns.slice(0, 3).map((p, i) => (
-                  <View
-                    key={p.id}
-                    style={[
-                      styles.patRow,
-                      i > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderColor: colors.line,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.patDot,
-                        {
-                          backgroundColor:
-                            p.direction === "good"
-                              ? moodColor(2)
-                              : moodColor(-1),
-                          borderColor: colors.moodRing,
-                        },
-                      ]}
-                    />
-                    <Text
-                      style={[type.callout, { color: colors.text, flex: 1 }]}
-                    >
-                      {p.title}
-                    </Text>
-                    <Text
-                      style={[type.caption, { color: colors.textSecondary }]}
-                    >
-                      {p.held} of {p.of}
-                    </Text>
-                  </View>
-                ))}
-              </PressableScale>
-            ) : (
-              entries && (
-                <View
-                  style={[styles.card, { backgroundColor: colors.accentTint }]}
-                >
-                  <Text style={[type.label, { color: colors.accent }]}>
-                    LEARNING
-                  </Text>
-                  <Text style={[type.entry, { color: colors.text }]}>
-                    {
-                      "I'm learning your patterns. I'll tell you when I notice something real."
-                    }
-                  </Text>
-                  <View
-                    style={[styles.track, { backgroundColor: colors.surface }]}
-                  >
-                    <View
-                      style={[
-                        styles.fill,
-                        {
-                          backgroundColor: colors.accent,
-                          width: `${Math.min(1, daysWritten / LEARNING_DAYS) * 100}%`,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>
-                    {Math.min(daysWritten, LEARNING_DAYS)} of {LEARNING_DAYS}{" "}
-                    days written
-                  </Text>
-                </View>
-              )
-            )}
-
-            {habits && (
-              <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <PressableScale
-                  onPress={() => router.push("/habits")}
-                  accessibilityRole="button"
-                  accessibilityHint="Opens your habits"
-                  style={styles.head}
-                >
-                  <Text
-                    style={[type.headline, { color: colors.text, flex: 1 }]}
-                  >
-                    Habits · {monthTitle(today)}
-                  </Text>
-                  <Text style={[type.caption, { color: colors.textSecondary }]}>
-                    {habits.habits.length ? "Edit ›" : "Add ›"}
-                  </Text>
-                </PressableScale>
-                {habits.habits.length ? (
-                  <TodayHabits
-                    habits={habits.habits}
-                    done={doneToday}
-                    onToggle={async (id, done) => {
-                      await store?.setHabitCheck(id, today, done);
-                      changed();
-                    }}
-                    onManage={() => router.push("/habits")}
-                  />
-                ) : (
-                  <Text
-                    style={[type.entrySmall, { color: colors.textSecondary }]}
-                  >
-                    Track a few daily habits, and Cicada will tell you which
-                    ones really change your days.
-                  </Text>
-                )}
-              </View>
             )}
 
             <PressableScale

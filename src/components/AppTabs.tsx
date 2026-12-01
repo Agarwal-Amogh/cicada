@@ -24,7 +24,7 @@ import { useReduceMotion } from '@/theme/useReduceMotion';
 import { fonts, radius, useColors } from '@/theme/tokens';
 
 // The dock (Decisions 0013 and 0014, Board 3 4C): a Deep Ocean capsule at the
-// bottom left with Journal and You, a cream knob sliding between them. The +
+// bottom left with Journal, Habits and You, a cream knob sliding between them. The +
 // sits at the right on the same line (WriteButton), where the thumb rests.
 // The reader and the writing screen put their own bar in this same spot.
 export { DOCK_SIDE, TAB_BAR_HEIGHT, TAB_WIDTH, tabBarBottom };
@@ -35,34 +35,41 @@ const EDGE = 16;
 // A flick this fast turns the page even if it moved less than half way.
 const FLICK = 500;
 
-// Journal and You sit side by side as pages. A sideways swipe anywhere moves
-// them with the finger and can stop half way; letting go settles on the
-// nearer page, or the one it was flicked towards. One progress (0 Journal,
-// 1 You) drives the pages, the knob, the labels and the + together
-// (Motion rule 8).
-//
-// "/" is the Journal tab at runtime; the generated route types leave it out.
+// The dock's pages, left to right. "/" is Journal at runtime; the generated
+// route types leave it out.
+const PAGES = [
+  { name: 'index', href: '/' as Href, label: 'Journal' },
+  { name: 'habits', href: '/habits' as Href, label: 'Habits' },
+  { name: 'you', href: '/you' as Href, label: 'You' },
+] as const;
+const LAST = PAGES.length - 1;
+const pageOf = (path: string) => (path.startsWith('/you') ? 2 : path.startsWith('/habits') ? 1 : 0);
+
+// Journal, Habits and You sit side by side as pages. A sideways swipe
+// anywhere moves them with the finger and can stop half way; letting go
+// settles on the nearer page, or the next one it was flicked towards. One
+// progress (0 Journal, 1 Habits, 2 You) drives the pages, the knob, the
+// labels and the + together (Motion rule 8).
 export function AppTabs() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const onYou = usePathname().startsWith('/you');
-  const progress = useSharedValue(onYou ? 1 : 0);
+  const page = pageOf(usePathname());
+  const progress = useSharedValue(page);
   // The page a swipe let go towards, so the route change it causes doesn't
   // restart the settle.
-  const settling = useSharedValue(onYou ? 1 : 0);
+  const settling = useSharedValue(page);
   const start = useSharedValue(0);
 
-  // A tap on a tab, or a link to You, moves the pages there.
+  // A tap on a tab, or a link to a page, moves the pages there.
   useEffect(() => {
-    const to = onYou ? 1 : 0;
-    if (settling.get() === to) return;
-    settling.set(to);
-    progress.set(reduceMotion ? withTiming(to, reduceFade.in) : withSpring(to, springs.page));
-  }, [onYou, reduceMotion, progress, settling]);
+    if (settling.get() === page) return;
+    settling.set(page);
+    progress.set(reduceMotion ? withTiming(page, reduceFade.in) : withSpring(page, springs.page));
+  }, [page, reduceMotion, progress, settling]);
 
-  const goTo = (to: number) => router.navigate((to === 1 ? '/you' : '/') as Href);
+  const goTo = (to: number) => router.navigate(PAGES[to].href);
 
   const pan = usePanGesture({
     activeOffsetX: [-12, 12],
@@ -78,15 +85,16 @@ export function AppTabs() {
       'worklet';
       let v = start.get() - e.translationX / width;
       if (v < 0) v *= pageRubberBand;
-      else if (v > 1) v = 1 + (v - 1) * pageRubberBand;
+      else if (v > LAST) v = LAST + (v - LAST) * pageRubberBand;
       progress.set(v);
     },
     onDeactivate: (e) => {
       'worklet';
       const v = progress.get();
-      let to = v > 0.5 ? 1 : 0;
-      if (e.velocityX < -FLICK) to = 1;
-      else if (e.velocityX > FLICK) to = 0;
+      let to = Math.round(v);
+      if (e.velocityX < -FLICK) to = Math.floor(v) + 1;
+      else if (e.velocityX > FLICK) to = Math.ceil(v) - 1;
+      to = Math.min(LAST, Math.max(0, to));
       settling.set(to);
       progress.set(
         reduceMotion
@@ -98,7 +106,7 @@ export function AppTabs() {
   });
 
   const knob = useAnimatedStyle(() => ({
-    transform: [{ translateX: Math.min(1, Math.max(0, progress.get())) * TAB_WIDTH }],
+    transform: [{ translateX: Math.min(LAST, Math.max(0, progress.get())) * TAB_WIDTH }],
   }));
 
   return (
@@ -110,7 +118,7 @@ export function AppTabs() {
             renderFn={(descriptor, { isFocused }) => (
               <Page
                 key={descriptor.route.key}
-                index={descriptor.route.name === 'you' ? 1 : 0}
+                index={Math.max(0, PAGES.findIndex((p) => p.name === descriptor.route.name))}
                 focused={isFocused}
                 progress={progress}
                 width={width}>
@@ -129,15 +137,14 @@ export function AppTabs() {
           ])}
           accessibilityRole="tablist">
           <Animated.View style={[styles.knob, { backgroundColor: colors.knob }, knob]} />
-          <TabTrigger name="index" href={'/' as Href} asChild>
-            <TabButton label="Journal" index={0} progress={progress} />
-          </TabTrigger>
-          <TabTrigger name="you" href="/you" asChild>
-            <TabButton label="You" index={1} progress={progress} />
-          </TabTrigger>
+          {PAGES.map((p, i) => (
+            <TabTrigger key={p.name} name={p.name} href={p.href} asChild>
+              <TabButton label={p.label} index={i} progress={progress} />
+            </TabTrigger>
+          ))}
         </View>
       </TabList>
-      <WriteButton progress={progress} hidden={onYou} />
+      <WriteButton progress={progress} hidden={page !== 0} />
     </Tabs>
   );
 }
@@ -153,12 +160,11 @@ export function DockFace() {
     <>
       <View style={[styles.bar, { bottom: tabBarBottom(insets.bottom), left: DOCK_SIDE + insets.left, backgroundColor: colors.dock }]}>
         <View style={[styles.knob, { backgroundColor: colors.knob }]} />
-        <View style={styles.tab}>
-          <Text style={[styles.label, { color: colors.onKnob }]}>Journal</Text>
-        </View>
-        <View style={styles.tab}>
-          <Text style={[styles.label, { color: colors.onDockSecondary }]}>You</Text>
-        </View>
+        {PAGES.map((p, i) => (
+          <View key={p.name} style={styles.tab}>
+            <Text style={[styles.label, { color: i === 0 ? colors.onKnob : colors.onDockSecondary }]}>{p.label}</Text>
+          </View>
+        ))}
       </View>
       <PlusFace />
     </>
