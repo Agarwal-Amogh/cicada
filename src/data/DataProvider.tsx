@@ -64,7 +64,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const today = dayKey(new Date());
     // A dev build holding the synthetic Self Lab journal keeps its made-up sleep and
     // screen time; mixing in this phone's real data would break the planted equations.
-    if (__DEV__ && (await s.getMeta(SYNTHETIC_META))) return;
+    if ((__DEV__ || process.env.EXPO_PUBLIC_DEMO === '1') && (await s.getMeta(SYNTHETIC_META))) return;
     await syncSignals(phoneSignalSource(), s, addDays(today, -(SYNC_DAYS - 1)), today);
   }, []);
 
