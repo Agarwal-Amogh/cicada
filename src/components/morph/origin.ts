@@ -40,6 +40,28 @@ export function takeMorphOrigin(): MorphOrigin | null {
   return o;
 }
 
+/**
+ * Measures `view` on screen and keeps a spot inside it (`at`, relative to the
+ * view) as the next screen's origin, then calls `go`. For things drawn inside
+ * one view, like the leaves and knots of the People flowers.
+ */
+export function openAt(
+  view: ViewRef | null,
+  at: { x: number; y: number; width: number; height: number },
+  look: Pick<MorphOrigin, 'radius' | 'color' | 'border' | 'shape' | 'face' | 'cover'>,
+  go: () => void,
+) {
+  if (!view) {
+    pending = null;
+    go();
+    return;
+  }
+  view.measureInWindow((x, y) => {
+    pending = { x: x + at.x, y: y + at.y, width: at.width, height: at.height, ...look };
+    go();
+  });
+}
+
 /** Measures `view` on screen, keeps it as the next screen's origin, then calls `go`. */
 export function openFrom(
   view: ViewRef | null,

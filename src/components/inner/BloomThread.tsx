@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
+import { openAt, type ViewRef } from '@/components/morph/origin';
 import { PressableScale } from '@/components/PressableScale';
 import { addDays, startOfDay } from '@/domain/dates';
 import type { Bloom } from '@/insights/explore/bloom';
@@ -147,15 +148,35 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
   }, [data, w, n]);
 
   const dim = (person: string | string[]) => (only && !(Array.isArray(person) ? person.includes(only) : person === only) ? 0.15 : 1);
-  const open = (entryId: string) => router.push({ pathname: '/entry/[id]', params: { id: entryId } });
+  // The entry grows out of the leaf or knot that was tapped, as a circle in its
+  // colour, and shrinks back into it on the way back (Motion: `morph`).
+  const [box, setBox] = useState<ViewRef | null>(null);
+  const open = (entryId: string, x: number, y: number, color: string) =>
+    openAt(box, { x: x - 12, y: y - 12, width: 24, height: 24 }, { radius: 12, color, shape: 'circle' }, () =>
+      router.push({ pathname: '/entry/[id]', params: { id: entryId } }),
+    );
   const maxLeaves = Math.max(...data.strands.map((s) => s.leaves.length));
+  // Every tappable spot, in the same places the drawing puts them. A dimmed
+  // thread's spots are left out, so taps reach only the thread being followed.
+  const show = (people: string[]) => !only || people.includes(only);
+  const targets = [
+    ...layout.strands.flatMap(({ s, points, color }) =>
+      show([s.person])
+        ? points
+            .filter((p) => !p.knot)
+            .map((p, k) => ({ id: p.leaf!.entryId, person: s.person, x: p.x + (k % 2 ? -9 : 9), y: p.y - 4, color: p.leaf!.golden ? GOLD : color, label: `Entry about ${s.person}, ${p.leaf!.day}` }))
+        : [],
+    ),
+    ...layout.strands.flatMap(({ s, buds, color }) => (show([s.person]) ? buds.map((b) => ({ id: b.entryId, person: s.person, x: b.x, y: b.y, color, label: `Plan with ${s.person}` })) : [])),
+    ...layout.knots.filter((k) => show(k.people)).map((k) => ({ id: k.entryId, person: k.people.join('+'), x: k.x, y: k.y, color: k.color, label: `Shared memory with ${k.people.join(' and ')}, ${k.day}` })),
+  ];
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
       <Text style={[type.label, { color: colors.textSecondary }]}>PEOPLE IN YOUR STORY</Text>
       <Text style={[look.bigTitle, { color: colors.text }]}>Intertwined.</Text>
       <Text style={[look.italic, { color: colors.textSecondary }]}>Some people become part of our story.</Text>
-      <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height: H }}>
+      <View ref={setBox} collapsable={false} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height: H }}>
         {w > 0 && (
           <Svg width={w} height={H}>
             {layout.marks.map((m) => (
@@ -172,32 +193,31 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
             {layout.strands.map(({ s, points, color }) =>
               points
                 .filter((p) => !p.knot)
-                .map((p, k) => (
-                  <Ellipse
-                    key={`l-${p.leaf!.entryId}-${s.person}`}
-                    cx={p.x + (k % 2 ? -9 : 9)}
-                    cy={p.y - 4}
-                    rx={10}
-                    ry={4.5}
-                    fill={p.leaf!.golden ? GOLD : color}
-                    fillOpacity={p.leaf!.golden ? 0.95 : 0.75}
-                    opacity={dim(s.person)}
-                    transform={`rotate(${k % 2 ? 35 : -35} ${p.x + (k % 2 ? -9 : 9)} ${p.y - 4})`}
-                    onPress={() => open(p.leaf!.entryId)}
-                  />
-                )),
+                .map((p, k) => {
+                  const cx = p.x + (k % 2 ? -9 : 9);
+                  const cy = p.y - 4;
+                  const fill = p.leaf!.golden ? GOLD : color;
+                  return (
+                    <Ellipse
+                      key={`l-${p.leaf!.entryId}-${s.person}`}
+                      cx={cx}
+                      cy={cy}
+                      rx={10}
+                      ry={4.5}
+                      fill={fill}
+                      fillOpacity={p.leaf!.golden ? 0.95 : 0.75}
+                      opacity={dim(s.person)}
+                      transform={`rotate(${k % 2 ? 35 : -35} ${cx} ${cy})`}
+                    />
+                  );
+                }),
             )}
             {layout.strands.map(({ s, buds, color }) =>
-              buds.map((b) => (
-                <G key={`b-${b.entryId}`} opacity={dim(s.person)} onPress={() => open(b.entryId)}>
-                  <Ellipse cx={b.x} cy={b.y} rx={4} ry={7} fill={color} fillOpacity={0.35} stroke={color} />
-                </G>
-              )),
+              buds.map((b) => <Ellipse key={`b-${b.entryId}`} cx={b.x} cy={b.y} rx={4} ry={7} fill={color} fillOpacity={0.35} stroke={color} opacity={dim(s.person)} />),
             )}
             {layout.knots.map((k, i) => (
-              <G key={`k-${k.entryId}`} opacity={dim(k.people)} onPress={() => open(k.entryId)}>
+              <G key={`k-${k.entryId}`} opacity={dim(k.people)}>
                 {/* A small ring in the thread's own colour, with a seed in the middle. */}
-                <Circle cx={k.x} cy={k.y} r={16} fill="transparent" />
                 <Circle cx={k.x} cy={k.y} r={9} fill={colors.surface} stroke={k.color} strokeWidth={2} />
                 <Circle cx={k.x} cy={k.y} r={3.2} fill={k.color} />
                 {/* Only the first knot is labelled; the key below explains the rest. */}
@@ -218,6 +238,19 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
             ))}
           </Svg>
         )}
+        {/* Taps on SVG shapes are unreliable under the tab swipe, so ordinary
+            buttons, finger-sized and invisible, sit over every leaf, bud and knot. */}
+        {w > 0 &&
+          targets.map((t) => (
+            <Pressable
+              key={`t-${t.id}-${t.person}`}
+              onPress={() => open(t.id, t.x, t.y, t.color)}
+              accessibilityRole="button"
+              accessibilityLabel={t.label}
+              hitSlop={4}
+              style={{ position: 'absolute', left: t.x - 20, top: t.y - 20, width: 40, height: 40, borderRadius: 20 }}
+            />
+          ))}
       </View>
       <View style={styles.legend}>
         {layout.strands.map(({ s, color }) => (
