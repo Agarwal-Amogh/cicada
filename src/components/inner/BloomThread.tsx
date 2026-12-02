@@ -78,20 +78,30 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
     const y = (day: string) => BOTTOM - ((time(day) - t0 + pad) / (t1 - t0 + 2 * pad)) * (BOTTOM - TOP);
     const knotAt = new Map(data.knots.map((k) => [k.entryId, k]));
     const xOf = (p: string) => colX(data.strands.findIndex((s) => s.person === p));
+    const knots = data.knots.map((k) => ({
+      ...k,
+      x: k.people.reduce((a, p) => a + xOf(p), 0) / k.people.length,
+      y: y(k.day),
+      color: COLORS[data.strands.findIndex((s) => s.person === k.people[0]) % COLORS.length],
+    }));
+    // Each thread leans towards the knots it is part of and back, along a bell
+    // curve, so two threads cross in a smooth X instead of kinking sideways.
+    const SPREAD = 62;
     const strands = data.strands.map((s, i) => {
+      const mine = knots.filter((k) => k.people.includes(s.person));
+      const xAt = (yy: number) => colX(i) + mine.reduce((a, k) => a + (k.x - colX(i)) * Math.exp(-((yy - k.y) ** 2) / (2 * SPREAD * SPREAD)), 0);
       const seen = new Map<string, number>();
       const points: (Pt & { leaf?: (typeof s.leaves)[number]; knot?: boolean })[] = s.leaves.map((leaf) => {
-        const k = knotAt.get(leaf.entryId);
         // Several entries on one day sit a little apart.
         const nth = seen.get(leaf.day) ?? 0;
         seen.set(leaf.day, nth + 1);
-        const x = k ? k.people.reduce((a, p) => a + xOf(p), 0) / k.people.length : colX(i) + (nth % 2 ? 10 : 0);
-        return { x, y: y(leaf.day) - nth * 14, leaf, knot: !!k };
+        const yy = y(leaf.day) - nth * 14;
+        return { x: xAt(yy), y: yy, leaf, knot: knotAt.has(leaf.entryId) };
       });
-      const path = [{ x: colX(i), y: BOTTOM + 30 }, ...[...points].sort((a, b) => b.y - a.y), { x: colX(i), y: FLOWER_Y + 8 }];
-      return { s, i, points, path: smooth(path), color: COLORS[i % COLORS.length], buds: s.buds.map((b) => ({ ...b, x: colX(i) + 8, y: y(b.day) - 18 })) };
+      const path: Pt[] = [];
+      for (let yy = BOTTOM + 30; yy >= FLOWER_Y + 8; yy -= 8) path.push({ x: xAt(yy), y: yy });
+      return { s, i, points, path: smooth(path), color: COLORS[i % COLORS.length], buds: s.buds.map((b) => ({ ...b, x: xAt(y(b.day) - 18) + 8, y: y(b.day) - 18 })) };
     });
-    const knots = data.knots.map((k) => ({ ...k, x: k.people.reduce((a, p) => a + xOf(p), 0) / k.people.length, y: y(k.day) }));
     // Time marks: month starts for long ranges, a few dates for short ones.
     const days = Math.round((t1 - t0) / 86_400_000);
     const marks: { y: number; label: string }[] = [];
@@ -159,12 +169,14 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
             )}
             {layout.knots.map((k, i) => (
               <G key={`k-${k.entryId}`} opacity={dim(k.people)} onPress={() => open(k.entryId)}>
-                <Circle cx={k.x} cy={k.y} r={10} fill={colors.surface} stroke={colors.text} strokeWidth={1.4} />
-                <Circle cx={k.x} cy={k.y} r={3.5} fill={colors.text} />
+                {/* A small ring in the thread's own colour, with a seed in the middle. */}
+                <Circle cx={k.x} cy={k.y} r={16} fill="transparent" />
+                <Circle cx={k.x} cy={k.y} r={9} fill={colors.surface} stroke={k.color} strokeWidth={2} />
+                <Circle cx={k.x} cy={k.y} r={3.2} fill={k.color} />
                 {/* Only the first knot is labelled; the key below explains the rest. */}
                 {i === 0 && (
-                  <SvgText x={k.x + 15} y={k.y + 4} fontSize={10} fontFamily={fonts.regular} fill={colors.textSecondary}>
-                    shared memory
+                  <SvgText x={k.x + 14} y={k.y - 16} fontSize={11} fontFamily={fonts.regular} fill={colors.textSecondary}>
+                    Shared memory
                   </SvgText>
                 )}
               </G>
