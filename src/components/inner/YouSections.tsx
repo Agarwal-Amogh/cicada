@@ -5,6 +5,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { Stagger } from '@/components/reveal/Reveal';
 import { fonts, type, useColors } from '@/theme/tokens';
 
+import { BloomThread } from './BloomThread';
 import { EnergyBalance } from './EnergyBalance';
 import { ExperimentLab } from './ExperimentLab';
 import { Card, Chips, Learning, Receipt, Say } from './parts';
@@ -58,6 +59,13 @@ export function PeopleSection({ w }: { w: InnerWorld }) {
   const v = w.v!;
   return (
     <Stagger>
+      {v.bloom ? (
+        <BloomThread data={v.bloom} />
+      ) : (
+        <Card label="PEOPLE IN YOUR STORY">
+          <Learning>When you write about someone, they appear here as a flower, with a thread through the days you wrote about them.</Learning>
+        </Card>
+      )}
       {v.people.length === 0 ? (
         <Card label="PEOPLE IN YOUR WORLD">
           <Learning>Anyone you mention in three or more entries gets a timeline here.</Learning>

@@ -1,0 +1,203 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Ellipse, G, Line, Path, Text as SvgText } from 'react-native-svg';
+
+import { PressableScale } from '@/components/PressableScale';
+import { addDays, startOfDay } from '@/domain/dates';
+import type { Bloom } from '@/insights/explore/bloom';
+import { fonts, radius, space, type, useColors } from '@/theme/tokens';
+
+import { look } from './look';
+
+const H = 480;
+const FLOWER_Y = 92;
+const TOP = 170; // newest
+const BOTTOM = H - 46; // oldest
+const COLORS = ['#B9A6C9', '#C9AE86', '#93AE98', '#9DB0CF'];
+const GOLD = '#D9B24C';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+type Pt = { x: number; y: number };
+
+/** A smooth curve through the points (Catmull-Rom as cubic Béziers). */
+function smooth(p: Pt[]): string {
+  if (p.length < 2) return '';
+  let d = `M ${p[0].x} ${p[0].y}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] ?? p[i];
+    const b = p[i];
+    const c = p[i + 1];
+    const e = p[i + 2] ?? c;
+    d += ` C ${b.x + (c.x - a.x) / 6} ${b.y + (c.y - a.y) / 6}, ${c.x - (e.x - b.x) / 6} ${c.y - (e.y - b.y) / 6}, ${c.x} ${c.y}`;
+  }
+  return d;
+}
+
+const time = (day: string) => startOfDay(day).getTime();
+
+function Flower({ x, petals, shape, color, scale }: { x: number; petals: number; shape: number; color: string; scale: number }) {
+  const rx = (11 + shape * 6) * scale;
+  const ry = (30 - shape * 8) * scale;
+  return (
+    <G>
+      {[...Array(petals)].map((_, k) => (
+        <Ellipse
+          key={k}
+          cx={x}
+          cy={FLOWER_Y - ry * 0.62}
+          rx={rx}
+          ry={ry}
+          fill={color}
+          fillOpacity={0.55}
+          stroke={color}
+          strokeWidth={1}
+          transform={`rotate(${(k * 360) / petals} ${x} ${FLOWER_Y})`}
+        />
+      ))}
+      <Circle cx={x} cy={FLOWER_Y} r={7 * scale} fill={GOLD} fillOpacity={0.9} />
+    </G>
+  );
+}
+
+// Bloom & Thread: each person a flower, their thread running down through time
+// (newest at the top). Leaves are entries about them (golden on a great day),
+// knots are entries you shared with two of them, buds are plans not yet done.
+// Tap a name to isolate their thread; tap a leaf or knot to open that entry.
+export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
+  const colors = useColors();
+  const [w, setW] = useState(0);
+  const [only, setOnly] = useState<string | null>(null);
+  const n = data.strands.length;
+  const colX = (i: number) => (w * (i + 0.5)) / n;
+
+  const layout = useMemo(() => {
+    const t0 = time(data.from);
+    const t1 = Math.max(time(data.to), t0 + 86_400_000);
+    const pad = (t1 - t0) * 0.08;
+    const y = (day: string) => BOTTOM - ((time(day) - t0 + pad) / (t1 - t0 + 2 * pad)) * (BOTTOM - TOP);
+    const knotAt = new Map(data.knots.map((k) => [k.entryId, k]));
+    const xOf = (p: string) => colX(data.strands.findIndex((s) => s.person === p));
+    const strands = data.strands.map((s, i) => {
+      const seen = new Map<string, number>();
+      const points: (Pt & { leaf?: (typeof s.leaves)[number]; knot?: boolean })[] = s.leaves.map((leaf) => {
+        const k = knotAt.get(leaf.entryId);
+        // Several entries on one day sit a little apart.
+        const nth = seen.get(leaf.day) ?? 0;
+        seen.set(leaf.day, nth + 1);
+        const x = k ? k.people.reduce((a, p) => a + xOf(p), 0) / k.people.length : colX(i) + (nth % 2 ? 10 : 0);
+        return { x, y: y(leaf.day) - nth * 14, leaf, knot: !!k };
+      });
+      const path = [{ x: colX(i), y: BOTTOM + 30 }, ...[...points].sort((a, b) => b.y - a.y), { x: colX(i), y: FLOWER_Y + 8 }];
+      return { s, i, points, path: smooth(path), color: COLORS[i % COLORS.length], buds: s.buds.map((b) => ({ ...b, x: colX(i) + 8, y: y(b.day) - 18 })) };
+    });
+    const knots = data.knots.map((k) => ({ ...k, x: k.people.reduce((a, p) => a + xOf(p), 0) / k.people.length, y: y(k.day) }));
+    // Time marks: month starts for long ranges, a few dates for short ones.
+    const days = Math.round((t1 - t0) / 86_400_000);
+    const marks: { y: number; label: string }[] = [];
+    if (days > 45) {
+      for (let m = new Date(t0); m.getTime() <= t1; m.setMonth(m.getMonth() + 1, 1)) {
+        const start = new Date(m.getFullYear(), m.getMonth(), 1);
+        if (start.getTime() >= t0) marks.push({ y: y(start.toISOString().slice(0, 10)), label: MONTHS[start.getMonth()] });
+      }
+    } else {
+      const step = Math.max(1, Math.ceil(days / 4));
+      for (let d = data.from; d <= data.to; d = addDays(d, step)) marks.push({ y: y(d), label: `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}` });
+    }
+    return { strands, knots, marks };
+    // colX depends on w and n
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, w, n]);
+
+  const dim = (person: string | string[]) => (only && !(Array.isArray(person) ? person.includes(only) : person === only) ? 0.15 : 1);
+  const open = (entryId: string) => router.push({ pathname: '/entry/[id]', params: { id: entryId } });
+  const maxLeaves = Math.max(...data.strands.map((s) => s.leaves.length));
+
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+      <Text style={[type.label, { color: colors.textSecondary }]}>PEOPLE IN YOUR STORY</Text>
+      <Text style={[look.bigTitle, { color: colors.text }]}>Intertwined.</Text>
+      <Text style={[look.italic, { color: colors.textSecondary }]}>Some people become part of our story.</Text>
+      <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} style={{ height: H }}>
+        {w > 0 && (
+          <Svg width={w} height={H}>
+            {layout.marks.map((m) => (
+              <G key={`${m.label}-${m.y}`}>
+                <Line x1={34} x2={w} y1={m.y} y2={m.y} stroke={colors.line} strokeDasharray="2 5" />
+                <SvgText x={0} y={m.y + 4} fontSize={10} fontFamily={fonts.regular} fill={colors.textSecondary}>
+                  {m.label}
+                </SvgText>
+              </G>
+            ))}
+            {layout.strands.map(({ s, path, color }) => (
+              <Path key={`p-${s.person}`} d={path} stroke={color} strokeWidth={1.8} fill="none" opacity={dim(s.person)} />
+            ))}
+            {layout.strands.map(({ s, points, color }) =>
+              points
+                .filter((p) => !p.knot)
+                .map((p, k) => (
+                  <Ellipse
+                    key={`l-${p.leaf!.entryId}-${s.person}`}
+                    cx={p.x + (k % 2 ? -9 : 9)}
+                    cy={p.y - 4}
+                    rx={10}
+                    ry={4.5}
+                    fill={p.leaf!.golden ? GOLD : color}
+                    fillOpacity={p.leaf!.golden ? 0.95 : 0.75}
+                    opacity={dim(s.person)}
+                    transform={`rotate(${k % 2 ? 35 : -35} ${p.x + (k % 2 ? -9 : 9)} ${p.y - 4})`}
+                    onPress={() => open(p.leaf!.entryId)}
+                  />
+                )),
+            )}
+            {layout.strands.map(({ s, buds, color }) =>
+              buds.map((b) => (
+                <G key={`b-${b.entryId}`} opacity={dim(s.person)} onPress={() => open(b.entryId)}>
+                  <Ellipse cx={b.x} cy={b.y} rx={4} ry={7} fill={color} fillOpacity={0.35} stroke={color} />
+                </G>
+              )),
+            )}
+            {layout.knots.map((k) => (
+              <G key={`k-${k.entryId}`} opacity={dim(k.people)} onPress={() => open(k.entryId)}>
+                <Circle cx={k.x} cy={k.y} r={10} fill={colors.surface} stroke={colors.text} strokeWidth={1.4} />
+                <Circle cx={k.x} cy={k.y} r={3.5} fill={colors.text} />
+                <SvgText x={k.x + 15} y={k.y + 4} fontSize={10} fontFamily={fonts.regular} fill={colors.textSecondary}>
+                  shared memory
+                </SvgText>
+              </G>
+            ))}
+            {layout.strands.map(({ s, i, color }) => (
+              <G key={`f-${s.person}`} opacity={dim(s.person)} onPress={() => setOnly(only === s.person ? null : s.person)}>
+                <Flower x={colX(i)} petals={s.petals} shape={s.shape} color={color} scale={0.78 + 0.22 * (s.leaves.length / maxLeaves)} />
+                <SvgText x={colX(i)} y={22} fontSize={13} fontFamily={fonts.medium} fill={colors.text} textAnchor="middle">
+                  {s.person}
+                </SvgText>
+              </G>
+            ))}
+          </Svg>
+        )}
+      </View>
+      <View style={styles.legend}>
+        {layout.strands.map(({ s, color }) => (
+          <PressableScale key={s.person} onPress={() => setOnly(only === s.person ? null : s.person)} accessibilityRole="button" accessibilityState={{ selected: only === s.person }} style={[styles.chip, only === s.person && { backgroundColor: colors.elevated }]}>
+            <View style={[styles.dot, { backgroundColor: color }]} />
+            <Text style={[type.callout, { color: colors.text }]}>{s.person}</Text>
+          </PressableScale>
+        ))}
+      </View>
+      <View style={[styles.rule, { backgroundColor: colors.line }]} />
+      <Text style={[type.caption, { color: colors.textSecondary }]}>
+        Leaves are entries, knots are memories you shared with two of them, gold is a great day, buds are plans still to come. Tap a name to follow one thread; tap a leaf to read it.
+      </Text>
+      <Text style={[look.italic, { color: colors.textSecondary, textAlign: 'center' }]}>Different flowers. Intertwined stories.</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.lg, padding: space.lg, gap: space.xs + 2 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.pill },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  rule: { height: StyleSheet.hairlineWidth, marginVertical: space.xs },
+});
