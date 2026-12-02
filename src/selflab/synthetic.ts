@@ -75,7 +75,17 @@ const SAY: Record<string, Record<number, string[]>> = {
   recovery: { 2: ['Feel fully recharged.'], 1: ['Felt rested.', 'Feel refreshed.'], 0: ['Somewhat rested.'], [-1]: ['Feeling run down.', 'Worn out.'], [-2]: ['Running on empty.', 'Properly burnt out.'] },
   workload: { 1: ['Heavy day, back-to-back meetings.', 'Deadlines everywhere.', 'Swamped with the handover.'], 0: ['Normal day at work.', 'Regular day, usual workload.'], [-1]: ['Light day at work.', 'Quiet day, not much on.'] },
   exercise: { 1: ['Hit the gym after work.', 'Went for a run.', 'Played football with the college lot.'], 0: ['Skipped the gym again.', 'No workout today.'] },
-  social: { 1: ['Dinner with Riya.', 'Hung out with Kabir for a bit.', 'Caught up with Meera over chai.'], 0: ["Didn't see anyone today."] },
+  social: {
+    1: [
+      'Dinner with Riya.',
+      'Hung out with Kabir for a bit.',
+      'Caught up with Meera over chai.',
+      'Dinner with Riya and Kabir.',
+      'Went to the market with Meera and Riya.',
+      'Studied with Kabir and Meera at the library.',
+    ],
+    0: ["Didn't see anyone today."],
+  },
   rest: { 1: ['Took a nap after lunch.', 'Went for a walk to clear my head.', 'Meditated for a bit.'], 0: ['Worked through lunch, no break.'] },
   late: { 1: ['Was up late on my phone last night, scrolled till 2am.', 'Doomscrolling again last night.'] },
   energyAt: { 2: ['Was really alert'], 1: ['Felt alert'], 0: ['Energy was okay'], [-1]: ['Felt sluggish'], [-2]: ['Completely crashed'] },

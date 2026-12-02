@@ -5,14 +5,14 @@ import { people } from './people';
 
 // Bugs found by loading a real test week on the phone (1 Dec 2026).
 describe('found on the phone', () => {
-  it('"Finally said sorry to Camila" names Camila, not "Finally"', () => {
-    // Camila was already known from Monday's entry, as on the phone.
-    expect(people('Finally said sorry to Camila before bed, did it properly this time.', ['Camila'])).toEqual(['Camila']);
+  it('"Finally said sorry to Tara" names Tara, not "Finally"', () => {
+    // Tara was already known from Monday's entry, as on the phone.
+    expect(people('Finally said sorry to Tara before bed, did it properly this time.', ['Tara'])).toEqual(['Tara']);
     expect(people('Finally said sorry before bed.', [])).toEqual([]);
   });
-  it('a name at the start of a sentence counts when a person-verb follows ("Amog came over")', () => {
-    expect(people('Amog came over in the evening. My best friend never fails.', [])).toEqual(['Amog']);
-    expect(people('Amog saved the day', [])).toEqual(['Amog']);
+  it('a name at the start of a sentence counts when a person-verb follows ("Dev came over")', () => {
+    expect(people('Dev came over in the evening. My best friend never fails.', [])).toEqual(['Dev']);
+    expect(people('Dev saved the day', [])).toEqual(['Dev']);
   });
   it('still ignores capitalised things at the start of a sentence', () => {
     expect(people('Traffic made me late. Results came out today.', [])).toEqual([]);
