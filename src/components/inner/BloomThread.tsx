@@ -157,13 +157,16 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
                 </G>
               )),
             )}
-            {layout.knots.map((k) => (
+            {layout.knots.map((k, i) => (
               <G key={`k-${k.entryId}`} opacity={dim(k.people)} onPress={() => open(k.entryId)}>
                 <Circle cx={k.x} cy={k.y} r={10} fill={colors.surface} stroke={colors.text} strokeWidth={1.4} />
                 <Circle cx={k.x} cy={k.y} r={3.5} fill={colors.text} />
-                <SvgText x={k.x + 15} y={k.y + 4} fontSize={10} fontFamily={fonts.regular} fill={colors.textSecondary}>
-                  shared memory
-                </SvgText>
+                {/* Only the first knot is labelled; the key below explains the rest. */}
+                {i === 0 && (
+                  <SvgText x={k.x + 15} y={k.y + 4} fontSize={10} fontFamily={fonts.regular} fill={colors.textSecondary}>
+                    shared memory
+                  </SvgText>
+                )}
               </G>
             ))}
             {layout.strands.map(({ s, i, color }) => (

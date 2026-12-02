@@ -76,14 +76,7 @@ const SAY: Record<string, Record<number, string[]>> = {
   workload: { 1: ['Heavy day, back-to-back meetings.', 'Deadlines everywhere.', 'Swamped with the handover.'], 0: ['Normal day at work.', 'Regular day, usual workload.'], [-1]: ['Light day at work.', 'Quiet day, not much on.'] },
   exercise: { 1: ['Hit the gym after work.', 'Went for a run.', 'Played football with the college lot.'], 0: ['Skipped the gym again.', 'No workout today.'] },
   social: {
-    1: [
-      'Dinner with Riya.',
-      'Hung out with Kabir for a bit.',
-      'Caught up with Meera over chai.',
-      'Dinner with Riya and Kabir.',
-      'Went to the market with Meera and Riya.',
-      'Studied with Kabir and Meera at the library.',
-    ],
+    1: ['Dinner with Riya.', 'Hung out with Kabir for a bit.', 'Caught up with Meera over chai.'],
     0: ["Didn't see anyone today."],
   },
   rest: { 1: ['Took a nap after lunch.', 'Went for a walk to clear my head.', 'Meditated for a bit.'], 0: ['Worked through lunch, no break.'] },
@@ -119,6 +112,10 @@ export function generate({ end, days = 60, seed = 7, shiftFrom, crunch: withCrun
   let lateNight = 0;
   let progressY = 0;
   let obstacleY = 0;
+  const pairsLeft = [
+    { after: 20, text: 'Dinner with Riya and Kabir.' },
+    { after: 45, text: 'Studied with Kabir and Meera at the library.' },
+  ];
   for (let i = 0; i < days; i++) {
     const day = addDays(end, i - days + 1);
     // Real weekdays. The demo loader always ends on a Tuesday, so every load is the same 60 days.
@@ -181,7 +178,13 @@ export function generate({ end, days = 60, seed = 7, shiftFrom, crunch: withCrun
       parts.push(`${say(r, SAY.energyAt, level(state.energy + curveAt(PLANTED.curves.energy, h) + 0.25 * r.normal()))} ${r.next() < 0.5 ? `at ${ampm(h)}` : win(h)}.`);
     }
     if (input.exercise ? r.next() < 0.85 : r.next() < 0.5) parts.push(say(r, SAY.exercise, input.exercise));
-    if (input.social ? r.next() < 0.85 : r.next() < 0.25) parts.push(say(r, SAY.social, input.social));
+    if (input.social ? r.next() < 0.85 : r.next() < 0.25) {
+      const line = say(r, SAY.social, input.social);
+      // Two get-togethers with two friends at once (the first social day after day 20, and after day 45),
+      // so the People flowers' threads cross twice. Same random draws either way, so nothing else moves.
+      const pair = input.social && pairsLeft.length && i >= pairsLeft[0].after ? pairsLeft.shift()!.text : null;
+      parts.push(pair ?? line);
+    }
     if (input.rest ? r.next() < 0.85 : r.next() < 0.2) parts.push(say(r, SAY.rest, input.rest));
 
     // Goals: progress and obstacles drive tomorrow's motivation (momentum).

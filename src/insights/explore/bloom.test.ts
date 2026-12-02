@@ -66,7 +66,7 @@ describe('bloom', () => {
     for (const x of syn.entries) tagged.push({ ...x, tags: await tagEntry(x, [rulesTagger], knownPeopleFrom(tagged)) });
     const b = bloom(tagged, syn.entries[0].day, syn.entries[syn.entries.length - 1].day)!;
     expect(b.strands.map((s) => s.person).sort()).toEqual(['Kabir', 'Meera', 'Riya']);
-    expect(b.knots.length).toBeGreaterThanOrEqual(3);
+    expect(b.knots).toHaveLength(2);
     for (const k of b.knots) expect(k.people).toHaveLength(2);
   });
 });
