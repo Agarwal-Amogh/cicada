@@ -124,14 +124,19 @@ export function generate({ end, days = 60, seed = 7, shiftFrom, crunch: withCrun
     const shifted = shiftFrom !== undefined && i >= shiftFrom;
     // Days 18 to 32 are an exam-and-deadline stretch: mostly heavy days and less sleep.
     const crunch = withCrunch && i >= 18 && i <= 32;
+    // Days 45 to 53 are a shorter rough patch inside the last four weeks: heavy days and
+    // late nights on the phone. Short sleep and low days follow from the planted equations,
+    // so the four-week Patterns page has something real to find.
+    const rough = withCrunch && i >= 45 && i <= 53;
     const u = r.next();
     const input: Inputs = {
       sleep: clamp(7.1 + (weekend ? 1.0 : 0) - (crunch ? 0.5 : 0) - 1.5 * lateNight + 0.5 * r.normal(), 4, 9.5),
-      workload: weekend ? (u < (crunch ? 0.15 : 0.6) ? -1 : crunch && u < 0.75 ? 1 : 0) : u < (crunch ? 0.9 : 0.35) ? 1 : u < 0.55 ? -1 : 0,
+      workload: weekend ? (u < (crunch || rough ? 0.15 : 0.6) ? -1 : (crunch || rough) && u < 0.75 ? 1 : 0) : u < (crunch || rough ? 0.9 : 0.35) ? 1 : u < 0.55 ? -1 : 0,
       exercise: r.next() < clamp(0.55 + 0.4 * prev.energy, 0.1, 0.9) ? 1 : 0,
       social: r.next() < (weekend ? 0.7 : 0.35) ? 1 : 0,
       lateScreen: lateNight,
-      rest: r.next() < clamp((weekend ? 0.5 : 0.2) + (prev.recovery < -0.5 ? 0.3 : 0), 0, 0.9) ? 1 : 0,
+      // Run-down days usually get a rest; in the late rough patch you push through instead.
+      rest: r.next() < clamp((weekend ? 0.5 : 0.2) + (prev.recovery < -0.5 && !rough ? 0.3 : 0), 0, 0.9) ? 1 : 0,
     };
     // Coffee goes with weekends (and so with longer sleep) but does nothing itself.
     const coffee = r.next() < (weekend ? 0.9 : 0.08) ? 1 : 0;
@@ -237,7 +242,7 @@ export function generate({ end, days = 60, seed = 7, shiftFrom, crunch: withCrun
       source: 'device',
     });
     // Tonight's phone use shows up on tomorrow's row (sleep belongs to the day you wake).
-    lateNight = r.next() < clamp(0.08 + 0.45 * (state.emotion < -0.5 ? 1 : 0) + 0.25 * (state.energy < -0.5 ? 1 : 0), 0, 0.85) ? 1 : 0;
+    lateNight = r.next() < clamp(0.08 + (rough ? 0.6 : 0) + 0.45 * (state.emotion < -0.5 ? 1 : 0) + 0.25 * (state.energy < -0.5 ? 1 : 0), 0, 0.85) ? 1 : 0;
     prev = state;
   }
   return { entries, signals, truth };
