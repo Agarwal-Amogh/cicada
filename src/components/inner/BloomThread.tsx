@@ -36,6 +36,24 @@ function smooth(p: Pt[]): string {
 
 const time = (day: string) => startOfDay(day).getTime();
 
+/** Solves A·x = b for a small square system (Gaussian elimination with pivoting). */
+export function solve(A: number[][], b: number[]): number[] {
+  const n = b.length;
+  const m = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r;
+    [m[c], m[p]] = [m[p], m[c]];
+    if (Math.abs(m[c][c]) < 1e-9) continue;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = m[r][c] / m[c][c];
+      for (let k = c; k <= n; k++) m[r][k] -= f * m[c][k];
+    }
+  }
+  return m.map((row, i) => (Math.abs(row[i]) < 1e-9 ? 0 : row[n] / row[i]));
+}
+
 function Flower({ x, petals, shape, color, scale }: { x: number; petals: number; shape: number; color: string; scale: number }) {
   const rx = (11 + shape * 6) * scale;
   const ry = (30 - shape * 8) * scale;
@@ -87,9 +105,16 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
     // Each thread leans towards the knots it is part of and back, along a bell
     // curve, so two threads cross in a smooth X instead of kinking sideways.
     const SPREAD = 62;
+    const bell = (a: number, b: number) => Math.exp(-((a - b) ** 2) / (2 * SPREAD * SPREAD));
     const strands = data.strands.map((s, i) => {
       const mine = knots.filter((k) => k.people.includes(s.person));
-      const xAt = (yy: number) => colX(i) + mine.reduce((a, k) => a + (k.x - colX(i)) * Math.exp(-((yy - k.y) ** 2) / (2 * SPREAD * SPREAD)), 0);
+      // Weights chosen so the thread passes exactly through every one of its
+      // knots, even when two knots are close enough for their bells to overlap.
+      const pull = solve(
+        mine.map((a) => mine.map((b) => bell(a.y, b.y))),
+        mine.map((k) => k.x - colX(i)),
+      );
+      const xAt = (yy: number) => colX(i) + mine.reduce((a, k, j) => a + pull[j] * bell(yy, k.y), 0);
       const seen = new Map<string, number>();
       const points: (Pt & { leaf?: (typeof s.leaves)[number]; knot?: boolean })[] = s.leaves.map((leaf) => {
         // Several entries on one day sit a little apart.
@@ -99,7 +124,9 @@ export function BloomThread({ data }: { data: NonNullable<Bloom> }) {
         return { x: xAt(yy), y: yy, leaf, knot: knotAt.has(leaf.entryId) };
       });
       const path: Pt[] = [];
-      for (let yy = BOTTOM + 30; yy >= FLOWER_Y + 8; yy -= 8) path.push({ x: xAt(yy), y: yy });
+      for (let yy = BOTTOM + 30; yy >= FLOWER_Y + 8; yy -= 8) if (!mine.some((k) => Math.abs(k.y - yy) < 4)) path.push({ x: xAt(yy), y: yy });
+      for (const k of mine) path.push({ x: k.x, y: k.y });
+      path.sort((a, b) => b.y - a.y);
       return { s, i, points, path: smooth(path), color: COLORS[i % COLORS.length], buds: s.buds.map((b) => ({ ...b, x: xAt(y(b.day) - 18) + 8, y: y(b.day) - 18 })) };
     });
     // Time marks: month starts for long ranges, a few dates for short ones.
